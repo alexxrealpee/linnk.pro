@@ -7,6 +7,83 @@ interface CustomHtmlBlockProps {
   mode?: "public" | "preview";
 }
 
+function buildFullDeviceSrcDoc(rawHtml: string, frameId: string): string {
+  const resizeScript = `<script>
+(function() {
+  var last = 0;
+  function report() {
+    var root = document.getElementById('linnk-device-container');
+    var h = Math.max(
+      root ? root.scrollHeight : 0,
+      document.body ? document.body.scrollHeight : 0,
+      document.documentElement ? document.documentElement.scrollHeight : 0
+    );
+    if (h > 0 && Math.abs(h - last) > 1) {
+      last = h;
+      parent.postMessage({ type: 'linnk-html-resize', frameId: '${frameId}', height: h }, '*');
+    }
+  }
+  window.addEventListener('load', report);
+  window.addEventListener('resize', report);
+  if (typeof ResizeObserver !== 'undefined' && document.body) {
+    new ResizeObserver(report).observe(document.body);
+  }
+  setTimeout(report, 40);
+  setTimeout(report, 200);
+  setTimeout(report, 700);
+})();
+</script>`;
+
+  const baseResetStyle = `<base target="_blank" />
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; min-height: 100vh; overflow-x: hidden; }
+</style>`;
+
+  // Si el usuario pegó un documento HTML completo (<!DOCTYPE html> o <html>...)
+  if (/^\s*(?:<!doctype\s+html|<html[\s>])/i.test(rawHtml)) {
+    let doc = rawHtml;
+    if (/<head[\s>]/i.test(doc)) {
+      doc = doc.replace(/<head([^>]*)>/i, `<head$1>${baseResetStyle}`);
+    } else {
+      doc = `${baseResetStyle}\n${doc}`;
+    }
+    if (/<\/body>/i.test(doc)) {
+      doc = doc.replace(/<\/body>/i, `${resizeScript}</body>`);
+    } else {
+      doc = `${doc}\n${resizeScript}`;
+    }
+    return doc;
+  }
+
+  // Si pegó un bloque/fragmento HTML, envolverlo dentro del div que abarca todo el dispositivo
+  return `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+${baseResetStyle}
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    background: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  }
+  #linnk-device-container {
+    width: 100%;
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+  }
+  img, video, iframe { max-width: 100%; }
+</style>
+</head>
+<body>
+<div id="linnk-device-container">${rawHtml}</div>
+${resizeScript}
+</body>
+</html>`;
+}
+
 export function CustomHtmlBlock({
   html,
   mode = "public",
@@ -21,66 +98,11 @@ export function CustomHtmlBlock({
   const minViewportHeight = isPreview ? 582 : 640;
   const [contentHeight, setContentHeight] = useState<number>(minViewportHeight);
 
-  const trimmed = html.trim();
+  const trimmed = (html || "").trim();
 
   const srcDoc = useMemo(() => {
     if (!trimmed) return "";
-
-    return `<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<base target="_blank" />
-<style>
-  *, *::before, *::after { box-sizing: border-box; }
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    min-height: 100vh;
-    background: transparent;
-    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-    overflow-x: hidden;
-  }
-  #linnk-device-container {
-    width: 100%;
-    min-height: 100vh;
-    margin: 0;
-    padding: 0;
-  }
-  img, video, iframe { max-width: 100%; }
-</style>
-</head>
-<body>
-<div id="linnk-device-container">${trimmed}</div>
-<script>
-(function() {
-  var root = document.getElementById('linnk-device-container');
-  var last = 0;
-  function report() {
-    var h = Math.max(
-      root ? root.scrollHeight : 0,
-      document.body ? document.body.scrollHeight : 0,
-      document.documentElement ? document.documentElement.scrollHeight : 0
-    );
-    if (h > 0 && Math.abs(h - last) > 1) {
-      last = h;
-      parent.postMessage({ type: 'linnk-html-resize', frameId: '${frameId}', height: h }, '*');
-    }
-  }
-  window.addEventListener('load', report);
-  window.addEventListener('resize', report);
-  if (typeof ResizeObserver !== 'undefined' && root) {
-    new ResizeObserver(report).observe(root);
-  }
-  setTimeout(report, 40);
-  setTimeout(report, 200);
-  setTimeout(report, 700);
-})();
-</script>
-</body>
-</html>`;
+    return buildFullDeviceSrcDoc(trimmed, frameId);
   }, [trimmed, frameId]);
 
   useEffect(() => {

@@ -161,14 +161,56 @@ export function ProfileView({
   const [rating, setRating] = useState(0);
 
   const theme = THEMES[profile.themeId] ?? THEMES.minimal;
-  const activeLinks = profile.links.filter((l) => l.active);
+  const activeLinks = (profile.links || []).filter((l) => l.active);
+  const socials = profile.socials || [];
   const isPreview = mode === "preview";
   const isShowcase = profile.profileLayout === "showcase";
   const hasCustomBg = Boolean(profile.backgroundImageUrl);
-  const hasCustomHtml = Boolean(profile.customHtml?.trim());
+  const hasCustomHtml = Boolean((profile.customHtml || "").trim());
+  const isHtmlMode = hasCustomHtml || (isPreview && forceHtmlCanvas);
+
+  const effectiveQrUrl = profile.qrImageUrl || fallbackQrUrl;
+
+  // Generar QR de respaldo si el perfil usa diseño showcase y no tiene imagen QR propia
+  useEffect(() => {
+    if (isHtmlMode || profile.qrImageUrl || !isShowcase) return;
+    const origin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "https://linnk.pro";
+    QRCode.toDataURL(`${origin}/${profile.username}`, {
+      width: 360,
+      margin: 1,
+      color: { dark: "#000000", light: "#ffffff" },
+    })
+      .then(setFallbackQrUrl)
+      .catch(() => {});
+  }, [isHtmlMode, profile.qrImageUrl, profile.username, isShowcase]);
+
+  // Restaurar estado local de interacción del visitante (like / follow / estrellas)
+  useEffect(() => {
+    if (isHtmlMode || isPreview || !isShowcase) return;
+    try {
+      const raw = window.localStorage.getItem(
+        `linnk_interact_${profile.username}`
+      );
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          liked?: boolean;
+          followed?: boolean;
+          rating?: number;
+        };
+        setLiked(Boolean(parsed.liked));
+        setFollowed(Boolean(parsed.followed));
+        setRating(Number(parsed.rating) || 0);
+      }
+    } catch {
+      // Ignorar
+    }
+  }, [isHtmlMode, profile.username, isPreview, isShowcase]);
 
   // Si el usuario usa Bloque HTML (o está editando en la pestaña HTML), abarca el 100% del dispositivo dentro de un div sin márgenes ni elementos extra
-  if (hasCustomHtml || (isPreview && forceHtmlCanvas)) {
+  if (isHtmlMode) {
     return (
       <div
         className={`m-0 flex w-full flex-col p-0 ${
@@ -194,46 +236,6 @@ export function ProfileView({
       </div>
     );
   }
-
-  const effectiveQrUrl = profile.qrImageUrl || fallbackQrUrl;
-
-  // Generar QR de respaldo si el perfil usa diseño showcase y no tiene imagen QR propia
-  useEffect(() => {
-    if (profile.qrImageUrl || !isShowcase) return;
-    const origin =
-      typeof window !== "undefined"
-        ? window.location.origin
-        : "https://linnk.pro";
-    QRCode.toDataURL(`${origin}/${profile.username}`, {
-      width: 360,
-      margin: 1,
-      color: { dark: "#000000", light: "#ffffff" },
-    })
-      .then(setFallbackQrUrl)
-      .catch(() => {});
-  }, [profile.qrImageUrl, profile.username, isShowcase]);
-
-  // Restaurar estado local de interacción del visitante (like / follow / estrellas)
-  useEffect(() => {
-    if (isPreview || !isShowcase) return;
-    try {
-      const raw = window.localStorage.getItem(
-        `linnk_interact_${profile.username}`
-      );
-      if (raw) {
-        const parsed = JSON.parse(raw) as {
-          liked?: boolean;
-          followed?: boolean;
-          rating?: number;
-        };
-        setLiked(Boolean(parsed.liked));
-        setFollowed(Boolean(parsed.followed));
-        setRating(Number(parsed.rating) || 0);
-      }
-    } catch {
-      // Ignorar
-    }
-  }, [profile.username, isPreview, isShowcase]);
 
   function saveInteraction(next: {
     liked?: boolean;
@@ -649,9 +651,9 @@ export function ProfileView({
           </div>
 
           {/* Iconos de redes sociales adicionales (si tiene redes separadas) */}
-          {profile.socials.length > 0 && (
+          {socials.length > 0 && (
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-              {profile.socials.map((social, index) => (
+              {socials.map((social, index) => (
                 <a
                   key={`${social.platform}-${index}`}
                   href={isPreview ? undefined : social.url}
@@ -849,9 +851,9 @@ export function ProfileView({
         </div>
 
         {/* Iconos de redes sociales */}
-        {profile.socials.length > 0 && (
+        {socials.length > 0 && (
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-            {profile.socials.map((social, index) => (
+            {socials.map((social, index) => (
               <a
                 key={`${social.platform}-${index}`}
                 href={isPreview ? undefined : social.url}
