@@ -96,7 +96,7 @@ const INITIAL_DRAFT: OnboardingDraft = {
   avatarUrl: "",
   backgroundImageUrl: "",
   customHtml: "",
-  customHtmlPosition: "top",
+  customHtmlPosition: "full",
   themeId: "minimal",
   buttonStyle: "rounded",
   links: [],
@@ -1181,12 +1181,11 @@ export function ChatBuilderHome({
               <div className="mx-auto max-w-xl space-y-5">
                 <div>
                   <h1 className="text-base font-semibold text-zinc-950">
-                    Diseña con tu propio bloque HTML
+                    Diseña con tu propio HTML a pantalla completa
                   </h1>
                   <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-                    Pega tu código HTML y CSS libremente. Puedes combinarlo con
-                    tus enlaces del chat o reemplazar toda la página con tu
-                    propio diseño.
+                    Tu código va dentro de un <code>&lt;div&gt;</code> que
+                    abarca el 100% del diseño del dispositivo de borde a borde.
                   </p>
                 </div>
 
@@ -1235,69 +1234,11 @@ export function ChatBuilderHome({
                     )}
                 </div>
 
-                {/* Posición del bloque HTML */}
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-zinc-600">
-                    ¿Dónde mostrar tu HTML?
-                  </label>
-                  <div className="grid gap-2 sm:grid-cols-3">
-                    {(
-                      [
-                        {
-                          id: "top",
-                          label: "Arriba de enlaces",
-                          desc: "Debajo de tu foto y bio.",
-                        },
-                        {
-                          id: "bottom",
-                          label: "Debajo de enlaces",
-                          desc: "Al final de tus botones.",
-                        },
-                        {
-                          id: "full",
-                          label: "Diseño 100% HTML",
-                          desc: "Solo tu código HTML completo.",
-                        },
-                      ] as const
-                    ).map((opt) => {
-                      const active = draft.customHtmlPosition === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              customHtmlPosition: opt.id,
-                            }))
-                          }
-                          className={`rounded-xl border p-2.5 text-left transition cursor-pointer ${
-                            active
-                              ? "border-zinc-950 bg-zinc-950 text-white"
-                              : "border-zinc-200 bg-zinc-50 text-zinc-800 hover:bg-zinc-100"
-                          }`}
-                        >
-                          <div className="text-xs font-semibold">
-                            {opt.label}
-                          </div>
-                          <div
-                            className={`mt-0.5 text-[11px] ${
-                              active ? "text-zinc-300" : "text-zinc-500"
-                            }`}
-                          >
-                            {opt.desc}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
                 {/* Plantillas rápidas */}
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
                     <span className="text-xs font-medium text-zinc-600">
-                      Ejemplos rápidos
+                      Estructura base <code>&lt;div&gt;</code>
                     </span>
                     {draft.customHtml.trim() && (
                       <button
@@ -1321,12 +1262,12 @@ export function ChatBuilderHome({
                           setDraft((prev) => ({
                             ...prev,
                             customHtml: s.code,
-                            customHtmlPosition: s.position,
+                            customHtmlPosition: "full",
                           }))
                         }
                         className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-zinc-950 hover:text-zinc-950 cursor-pointer"
                       >
-                        + {s.label}
+                        +{s.label}
                       </button>
                     ))}
                   </div>
@@ -1335,19 +1276,20 @@ export function ChatBuilderHome({
                 {/* Editor HTML */}
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-zinc-600">
-                    Código HTML / CSS
+                    Código HTML / CSS del dispositivo
                   </label>
                   <textarea
-                    rows={13}
+                    rows={14}
                     value={draft.customHtml}
                     onChange={(e) =>
                       setDraft((prev) => ({
                         ...prev,
                         customHtml: e.target.value,
+                        customHtmlPosition: "full",
                       }))
                     }
                     spellCheck={false}
-                    placeholder={`<!-- Pega aquí tu propio HTML y CSS -->\n<div style="padding:20px;border:1px solid #09090b;border-radius:16px;">\n  <h2>Mi diseño personalizado</h2>\n</div>`}
+                    placeholder={`<div style="width:100%;min-height:100vh;padding:32px 20px;background:#ffffff;color:#09090b;">\n  <!-- Pega aquí tu diseño HTML completo -->\n  <h1>Mi página personalizada</h1>\n</div>`}
                     className="w-full rounded-xl border border-zinc-300 bg-zinc-950 p-4 font-mono text-xs leading-relaxed text-zinc-100 outline-none focus:border-zinc-950"
                   />
                 </div>
@@ -1714,7 +1656,11 @@ export function ChatBuilderHome({
             <div className="h-[600px] w-[304px] overflow-hidden rounded-[2.6rem] border-[8px] border-zinc-950 bg-zinc-950 shadow-sm">
               <div className="mx-auto mt-2 mb-1 h-3.5 w-20 rounded-full bg-zinc-900" />
               <div className="preview-scroll h-[562px] overflow-y-auto rounded-[2rem] bg-white">
-                <ProfileView profile={livePreviewProfile} mode="preview" />
+                <ProfileView
+                  profile={livePreviewProfile}
+                  mode="preview"
+                  forceHtmlCanvas={studioMode === "html"}
+                />
               </div>
             </div>
           </div>
@@ -1735,7 +1681,11 @@ export function ChatBuilderHome({
             </button>
             <div className="h-[78vh] max-h-[620px] w-[304px] overflow-hidden rounded-[2.5rem] border-[8px] border-zinc-950 bg-zinc-950">
               <div className="preview-scroll h-full overflow-y-auto rounded-[1.9rem] bg-white">
-                <ProfileView profile={livePreviewProfile} mode="preview" />
+                <ProfileView
+                  profile={livePreviewProfile}
+                  mode="preview"
+                  forceHtmlCanvas={studioMode === "html"}
+                />
               </div>
             </div>
           </div>

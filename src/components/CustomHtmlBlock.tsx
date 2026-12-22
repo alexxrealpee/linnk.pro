@@ -5,13 +5,11 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 interface CustomHtmlBlockProps {
   html: string;
   mode?: "public" | "preview";
-  fullPage?: boolean;
 }
 
 export function CustomHtmlBlock({
   html,
   mode = "public",
-  fullPage = false,
 }: CustomHtmlBlockProps) {
   const reactId = useId();
   const frameId = useMemo(
@@ -19,7 +17,9 @@ export function CustomHtmlBlock({
     [reactId]
   );
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const [height, setHeight] = useState<number>(fullPage ? 460 : 140);
+  const isPreview = mode === "preview";
+  const minViewportHeight = isPreview ? 582 : 640;
+  const [contentHeight, setContentHeight] = useState<number>(minViewportHeight);
 
   const trimmed = html.trim();
 
@@ -37,24 +37,32 @@ export function CustomHtmlBlock({
   html, body {
     margin: 0;
     padding: 0;
+    width: 100%;
+    min-height: 100vh;
     background: transparent;
     font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
     overflow-x: hidden;
+  }
+  #linnk-device-container {
+    width: 100%;
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
   }
   img, video, iframe { max-width: 100%; }
 </style>
 </head>
 <body>
-<div id="__linnk_html_root">${trimmed}</div>
+<div id="linnk-device-container">${trimmed}</div>
 <script>
 (function() {
-  var root = document.getElementById('__linnk_html_root');
+  var root = document.getElementById('linnk-device-container');
   var last = 0;
   function report() {
     var h = Math.max(
       root ? root.scrollHeight : 0,
       document.body ? document.body.scrollHeight : 0,
-      document.documentElement ? document.documentElement.offsetHeight : 0
+      document.documentElement ? document.documentElement.scrollHeight : 0
     );
     if (h > 0 && Math.abs(h - last) > 1) {
       last = h;
@@ -93,32 +101,39 @@ export function CustomHtmlBlock({
       }
       const rawH = Number(data.height) || 0;
       if (rawH > 0) {
-        const minH = fullPage ? 360 : 28;
-        setHeight(Math.min(Math.max(minH, Math.ceil(rawH)), 8000));
+        setContentHeight(
+          Math.min(Math.max(minViewportHeight, Math.ceil(rawH)), 12000)
+        );
       }
     }
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [frameId, fullPage]);
+  }, [frameId, minViewportHeight]);
 
   if (!trimmed) return null;
 
-  const sandboxPolicy =
-    mode === "preview"
-      ? "allow-scripts"
-      : "allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms";
+  const sandboxPolicy = isPreview
+    ? "allow-scripts"
+    : "allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms";
 
   return (
-    <div className="w-full overflow-hidden">
+    <div
+      className={`m-0 w-full overflow-hidden p-0 ${
+        isPreview ? "min-h-[582px]" : "min-h-dvh"
+      }`}
+    >
       <iframe
         ref={iframeRef}
-        title="Bloque HTML personalizado"
+        title="Diseño HTML personalizado"
         srcDoc={srcDoc}
         sandbox={sandboxPolicy}
         scrolling="no"
-        style={{ height: `${height}px` }}
-        className="block w-full border-0 bg-transparent"
+        style={{
+          height: `${contentHeight}px`,
+          minHeight: isPreview ? "582px" : "100dvh",
+        }}
+        className="m-0 block w-full border-0 bg-transparent p-0"
       />
     </div>
   );

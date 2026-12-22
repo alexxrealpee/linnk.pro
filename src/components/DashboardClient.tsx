@@ -240,7 +240,11 @@ export function DashboardClient({
             <div className="h-[620px] w-[310px] overflow-hidden rounded-[2.6rem] border-[8px] border-zinc-950 bg-zinc-950 shadow-sm">
               <div className="mx-auto mt-2 mb-1 h-3.5 w-20 rounded-full bg-zinc-900" />
               <div className="preview-scroll h-[582px] overflow-y-auto rounded-[2rem] bg-white">
-                <ProfileView profile={previewProfile} mode="preview" />
+                <ProfileView
+                  profile={previewProfile}
+                  mode="preview"
+                  forceHtmlCanvas={activeTab === "html"}
+                />
               </div>
             </div>
           </div>
@@ -262,7 +266,11 @@ export function DashboardClient({
 
             <div className="h-[78vh] max-h-[640px] w-[310px] overflow-hidden rounded-[2.6rem] border-[8px] border-slate-900 bg-slate-900 shadow-2xl">
               <div className="preview-scroll h-full overflow-y-auto rounded-[2rem]">
-                <ProfileView profile={previewProfile} mode="preview" />
+                <ProfileView
+                  profile={previewProfile}
+                  mode="preview"
+                  forceHtmlCanvas={activeTab === "html"}
+                />
               </div>
             </div>
           </div>
