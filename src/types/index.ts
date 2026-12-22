@@ -91,4 +91,31 @@ export interface PublicProfile {
 export interface DashboardProfile extends PublicProfile {
   email: string;
   createdAt: string;
+  analytics?: ProfileAnalyticsSummary;
+}
+
+export type DeviceCategory = "mobile" | "tablet" | "desktop";
+
+export type AnalyticsPeriod = "today" | "7d" | "30d" | "1y";
+
+export interface AnalyticsBucket {
+  label: string;
+  views: number;
+}
+
+export interface DeviceBreakdown {
+  mobile: number;
+  desktop: number;
+  tablet: number;
+}
+
+export interface PeriodAnalytics {
+  uniqueViews: number;
+  devices: DeviceBreakdown;
+  buckets: AnalyticsBucket[];
+}
+
+export interface ProfileAnalyticsSummary {
+  totalUniqueDevices: number;
+  periods: Record<AnalyticsPeriod, PeriodAnalytics>;
 }

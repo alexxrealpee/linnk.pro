@@ -41,6 +41,10 @@ export const db: LinnkRepository = {
   deleteUser: (userId) => getActiveRepository().deleteUser(userId),
   incrementProfileViews: (userId) =>
     getActiveRepository().incrementProfileViews(userId),
+  recordUniqueProfileVisit: (input) =>
+    getActiveRepository().recordUniqueProfileVisit(input),
+  getProfileAnalytics: (userId, timeZone) =>
+    getActiveRepository().getProfileAnalytics(userId, timeZone),
 
   listLinksByUser: (userId) => getActiveRepository().listLinksByUser(userId),
   findLinkById: (linkId) => getActiveRepository().findLinkById(linkId),

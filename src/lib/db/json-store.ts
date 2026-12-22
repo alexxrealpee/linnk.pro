@@ -1,7 +1,13 @@
 import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
-import type { LinkRecord, UserRecord } from "@/types";
+import type {
+  DeviceCategory,
+  LinkRecord,
+  ProfileAnalyticsSummary,
+  UserRecord,
+} from "@/types";
+import { computeAnalyticsFromVisits } from "@/lib/analytics";
 import {
   ConflictError,
   type CreateLinkInput,
@@ -9,13 +15,25 @@ import {
   type ImportProfileInput,
   type ImportProfileResult,
   type LinnkRepository,
+  type RecordProfileVisitInput,
   type SitemapProfileEntry,
   type UpdateLinkInput,
   type UpdateProfileInput,
 } from "./repository";
 import { createSeedData, type SeedData } from "./seed";
 
-type StoreSchema = SeedData;
+interface JsonVisitRecord {
+  userId: string;
+  deviceHash: string;
+  netHash: string;
+  deviceType: DeviceCategory;
+  visitDay: string;
+  visitedAtMs: number;
+}
+
+type StoreSchema = SeedData & {
+  visits?: JsonVisitRecord[];
+};
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const STORE_PATH = path.join(DATA_DIR, "store.json");
@@ -249,6 +267,9 @@ export class JsonLinnkRepository implements LinnkRepository {
       store.users = store.users.filter((u) => u.id !== userId);
       if (store.users.length === prevLen) return false;
       store.links = store.links.filter((l) => l.userId !== userId);
+      if (Array.isArray(store.visits)) {
+        store.visits = store.visits.filter((v) => v.userId !== userId);
+      }
       return true;
     });
   }
@@ -260,6 +281,69 @@ export class JsonLinnkRepository implements LinnkRepository {
       user.profileViews += 1;
       return user.profileViews;
     });
+  }
+
+  async recordUniqueProfileVisit(
+    input: RecordProfileVisitInput
+  ): Promise<boolean> {
+    return withWriteLock((store) => {
+      const user = store.users.find((u) => u.id === input.userId);
+      if (!user) return false;
+      if (!Array.isArray(store.visits)) {
+        store.visits = [];
+      }
+
+      let effectiveDeviceHash = input.deviceHash;
+      if (input.netHash) {
+        const thirtyDaysAgoMs = input.visitedAtMs - 30 * 24 * 60 * 60 * 1000;
+        const match = [...store.visits]
+          .reverse()
+          .find(
+            (v) =>
+              v.userId === input.userId &&
+              v.netHash === input.netHash &&
+              v.visitedAtMs >= thirtyDaysAgoMs
+          );
+        if (match) {
+          effectiveDeviceHash = match.deviceHash;
+        }
+      }
+
+      const alreadyToday = store.visits.some(
+        (v) =>
+          v.userId === input.userId &&
+          v.deviceHash === effectiveDeviceHash &&
+          v.visitDay === input.visitDay
+      );
+      if (alreadyToday) return false;
+
+      store.visits.push({
+        userId: input.userId,
+        deviceHash: effectiveDeviceHash,
+        netHash: input.netHash,
+        deviceType: input.deviceType,
+        visitDay: input.visitDay,
+        visitedAtMs: input.visitedAtMs,
+      });
+
+      const uniqueDevices = new Set(
+        store.visits
+          .filter((v) => v.userId === input.userId)
+          .map((v) => v.deviceHash)
+      );
+      user.profileViews = uniqueDevices.size;
+      return true;
+    });
+  }
+
+  async getProfileAnalytics(
+    userId: string,
+    timeZone?: string
+  ): Promise<ProfileAnalyticsSummary> {
+    const store = await readStore();
+    const userVisits = (store.visits || []).filter((v) => v.userId === userId);
+    const totalUnique = new Set(userVisits.map((v) => v.deviceHash)).size;
+    return computeAnalyticsFromVisits(userVisits, totalUnique, timeZone);
   }
 
   async listLinksByUser(userId: string): Promise<LinkRecord[]> {

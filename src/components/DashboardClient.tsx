@@ -68,6 +68,13 @@ export function DashboardClient({
 
   const previewProfile: DashboardProfile = { ...profile, ...previewOverrides };
 
+  function handleProfileUpdate(nextProfile: DashboardProfile) {
+    setProfile((prev) => ({
+      ...nextProfile,
+      analytics: nextProfile.analytics ?? prev.analytics,
+    }));
+  }
+
   function handleTabChange(nextTab: TabId) {
     setActiveTab(nextTab);
     setPreviewOverrides({});
@@ -280,7 +287,7 @@ export function DashboardClient({
             <AppearanceTab
               profile={profile}
               previewProfile={previewProfile}
-              onProfileChange={setProfile}
+              onProfileChange={handleProfileUpdate}
               onPreviewPatch={handlePreviewPatch}
               onClearPreviewKeys={handleClearPreviewKeys}
               onNotify={notify}
@@ -290,7 +297,7 @@ export function DashboardClient({
           {activeTab === "html" && (
             <HtmlTab
               profile={profile}
-              onProfileChange={setProfile}
+              onProfileChange={handleProfileUpdate}
               onPreviewPatch={handlePreviewPatch}
               onClearPreviewKeys={handleClearPreviewKeys}
               onNotify={notify}
@@ -304,7 +311,7 @@ export function DashboardClient({
               username={profile.username}
               displayName={profile.displayName}
               qrImageUrl={profile.qrImageUrl}
-              onProfileChange={setProfile}
+              onProfileChange={handleProfileUpdate}
               onNotify={notify}
             />
           )}

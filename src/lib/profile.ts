@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import type {
   DashboardProfile,
   LinkRecord,
+  ProfileAnalyticsSummary,
   PublicProfile,
   UserRecord,
 } from "@/types";
@@ -33,7 +34,8 @@ export function toPublicProfile(
 
 export function toDashboardProfile(
   user: UserRecord,
-  links: LinkRecord[]
+  links: LinkRecord[],
+  analytics?: ProfileAnalyticsSummary
 ): DashboardProfile {
   return {
     id: user.id,
@@ -52,9 +54,10 @@ export function toDashboardProfile(
     buttonStyle: user.buttonStyle,
     verified: user.verified,
     socials: user.socials,
-    profileViews: user.profileViews,
+    profileViews: analytics ? analytics.totalUniqueDevices : user.profileViews,
     createdAt: user.createdAt,
     links,
+    analytics,
   };
 }
 
@@ -63,8 +66,11 @@ export async function getDashboardProfileByUserId(
 ): Promise<DashboardProfile | null> {
   const user = await db.findUserById(userId);
   if (!user) return null;
-  const links = await db.listLinksByUser(user.id);
-  return toDashboardProfile(user, links);
+  const [links, analytics] = await Promise.all([
+    db.listLinksByUser(user.id),
+    db.getProfileAnalytics(user.id, "America/Bogota"),
+  ]);
+  return toDashboardProfile(user, links, analytics);
 }
 
 export async function getPublicProfileByUsername(

@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ProfileView } from "@/components/ProfileView";
-import { db } from "@/lib/db";
+import { ProfileVisitTracker } from "@/components/ProfileVisitTracker";
 import { getPublicProfileByUsername } from "@/lib/profile";
 import { buildProfileJsonLd, SITE_NAME } from "@/lib/seo";
 import { isValidUsername, normalizeUsername } from "@/lib/validation";
@@ -118,16 +117,6 @@ export default async function PublicProfilePage({
     );
   }
 
-  // Registrar visita real al perfil (ignorando prefetches de Next.js)
-  const reqHeaders = await headers();
-  const isPrefetch =
-    reqHeaders.get("next-router-prefetch") === "1" ||
-    reqHeaders.get("purpose") === "prefetch";
-
-  if (!isPrefetch) {
-    await db.incrementProfileViews(profile.id);
-  }
-
   const profileJsonLd = buildProfileJsonLd(profile);
 
   return (
@@ -138,6 +127,7 @@ export default async function PublicProfilePage({
           __html: JSON.stringify(profileJsonLd).replace(/</g, "\\u003c"),
         }}
       />
+      <ProfileVisitTracker profileId={profile.id} />
       <ProfileView profile={profile} mode="public" />
     </>
   );

@@ -8,12 +8,15 @@ import mysql, {
 import type {
   ButtonStyle,
   CustomHtmlPosition,
+  DeviceCategory,
   LinkRecord,
+  ProfileAnalyticsSummary,
   ProfileLayout,
   SocialLink,
   ThemeId,
   UserRecord,
 } from "@/types";
+import { computeAnalyticsFromVisits } from "@/lib/analytics";
 import {
   ConflictError,
   type CreateLinkInput,
@@ -21,6 +24,7 @@ import {
   type ImportProfileInput,
   type ImportProfileResult,
   type LinnkRepository,
+  type RecordProfileVisitInput,
   type SitemapProfileEntry,
   type UpdateLinkInput,
   type UpdateProfileInput,
@@ -84,6 +88,12 @@ interface ColumnNameRow extends RowDataPacket {
 interface SitemapRow extends RowDataPacket {
   username: string;
   updated_at: string;
+}
+
+interface VisitRow extends RowDataPacket {
+  device_hash: string;
+  device_type: string;
+  visited_at_ms: number | string;
 }
 
 const globalForMysql = globalThis as typeof globalThis & {
@@ -346,6 +356,24 @@ async function initializeSchema(pool: Pool): Promise<void> {
       updated_at VARCHAR(40) NOT NULL,
       KEY idx_links_user_order (user_id, sort_order),
       CONSTRAINT fk_links_user
+        FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS profile_visits (
+      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      user_id VARCHAR(64) NOT NULL,
+      device_hash VARCHAR(64) NOT NULL,
+      net_hash VARCHAR(64) NOT NULL DEFAULT '',
+      device_type VARCHAR(16) NOT NULL DEFAULT 'mobile',
+      visit_day VARCHAR(10) NOT NULL,
+      visited_at_ms BIGINT NOT NULL,
+      UNIQUE KEY uq_visit_user_device_day (user_id, device_hash, visit_day),
+      KEY idx_visit_user_time (user_id, visited_at_ms),
+      KEY idx_visit_user_net_day (user_id, net_hash, visit_day),
+      CONSTRAINT fk_visits_user
         FOREIGN KEY (user_id) REFERENCES users(id)
         ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -800,6 +828,9 @@ export class MysqlLinnkRepository implements LinnkRepository {
     const conn = await pool.getConnection();
     try {
       await conn.beginTransaction();
+      await conn.execute("DELETE FROM profile_visits WHERE user_id = ?", [
+        userId,
+      ]);
       await conn.execute("DELETE FROM links WHERE user_id = ?", [userId]);
       const [result] = await conn.execute<ResultSetHeader>(
         "DELETE FROM users WHERE id = ?",
@@ -826,6 +857,98 @@ export class MysqlLinnkRepository implements LinnkRepository {
       [userId]
     );
     return Number(rows[0]?.profile_views ?? 0);
+  }
+
+  async recordUniqueProfileVisit(
+    input: RecordProfileVisitInput
+  ): Promise<boolean> {
+    const pool = await ensureReady();
+
+    // Si el dispositivo abrió en un WebView efímero (Instagram/TikTok) pero ya existe una
+    // huella estable de red+dispositivo reciente para este perfil, unificar el device_hash
+    let effectiveDeviceHash = input.deviceHash;
+    if (input.netHash) {
+      const thirtyDaysAgoMs = input.visitedAtMs - 30 * 24 * 60 * 60 * 1000;
+      const [existingNetRows] = await pool.execute<VisitRow[]>(
+        `SELECT device_hash, device_type, visited_at_ms
+         FROM profile_visits
+         WHERE user_id = ? AND net_hash = ? AND visited_at_ms >= ?
+         ORDER BY visited_at_ms DESC
+         LIMIT 1`,
+        [input.userId, input.netHash, thirtyDaysAgoMs]
+      );
+      if (existingNetRows[0]?.device_hash) {
+        effectiveDeviceHash = existingNetRows[0].device_hash;
+      }
+    }
+
+    try {
+      const [insertRes] = await pool.execute<ResultSetHeader>(
+        `INSERT IGNORE INTO profile_visits (
+          user_id, device_hash, net_hash, device_type, visit_day, visited_at_ms
+        ) VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+          input.userId,
+          effectiveDeviceHash,
+          input.netHash,
+          input.deviceType,
+          input.visitDay,
+          input.visitedAtMs,
+        ]
+      );
+
+      if (insertRes.affectedRows > 0) {
+        await pool.execute(
+          `UPDATE users
+           SET profile_views = (
+             SELECT COUNT(DISTINCT device_hash) FROM profile_visits WHERE user_id = ?
+           )
+           WHERE id = ?`,
+          [input.userId, input.userId]
+        );
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  async getProfileAnalytics(
+    userId: string,
+    timeZone?: string
+  ): Promise<ProfileAnalyticsSummary> {
+    const pool = await ensureReady();
+    const cutoffMs = Date.now() - 370 * 24 * 60 * 60 * 1000;
+
+    const [visitRows] = await pool.execute<VisitRow[]>(
+      `SELECT device_hash, device_type, visited_at_ms
+       FROM profile_visits
+       WHERE user_id = ? AND visited_at_ms >= ?
+       ORDER BY visited_at_ms ASC`,
+      [userId, cutoffMs]
+    );
+
+    const [totalRows] = await pool.execute<CountRow[]>(
+      `SELECT COUNT(DISTINCT device_hash) AS count
+       FROM profile_visits
+       WHERE user_id = ?`,
+      [userId]
+    );
+
+    const normalized = visitRows.map((r) => ({
+      deviceHash: r.device_hash,
+      deviceType: (r.device_type === "desktop" || r.device_type === "tablet"
+        ? r.device_type
+        : "mobile") as DeviceCategory,
+      visitedAtMs: Number(r.visited_at_ms) || 0,
+    }));
+
+    return computeAnalyticsFromVisits(
+      normalized,
+      Number(totalRows[0]?.count ?? 0),
+      timeZone
+    );
   }
 
   async listLinksByUser(userId: string): Promise<LinkRecord[]> {

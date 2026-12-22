@@ -1,7 +1,9 @@
 import type {
   ButtonStyle,
   CustomHtmlPosition,
+  DeviceCategory,
   LinkRecord,
+  ProfileAnalyticsSummary,
   ProfileLayout,
   SocialLink,
   ThemeId,
@@ -91,6 +93,15 @@ export interface SitemapProfileEntry {
   updatedAt: string;
 }
 
+export interface RecordProfileVisitInput {
+  userId: string;
+  deviceHash: string;
+  netHash: string;
+  deviceType: DeviceCategory;
+  visitDay: string;
+  visitedAtMs: number;
+}
+
 export interface ImportProfileResult {
   status: "created" | "updated" | "skipped";
   user: UserRecord;
@@ -115,6 +126,11 @@ export interface LinnkRepository {
   ): Promise<UserRecord | null>;
   deleteUser(userId: string): Promise<boolean>;
   incrementProfileViews(userId: string): Promise<number>;
+  recordUniqueProfileVisit(input: RecordProfileVisitInput): Promise<boolean>;
+  getProfileAnalytics(
+    userId: string,
+    timeZone?: string
+  ): Promise<ProfileAnalyticsSummary>;
 
   listLinksByUser(userId: string): Promise<LinkRecord[]>;
   findLinkById(linkId: string): Promise<LinkRecord | null>;
