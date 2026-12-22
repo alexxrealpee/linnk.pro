@@ -11,7 +11,7 @@ Plataforma de enlaces en bio (**link-in-bio**) construida con **Next.js (App Rou
   - **Apariencia:** Foto de perfil (subida desde dispositivo) o degradados, biografía, 8 temas visuales, 5 estilos de botón y accesos rápidos a redes sociales.
   - **Analíticas:** Conteo de visitas al perfil, clics por enlace y tasa de conversión (CTR).
   - **Compartir & QR:** Copia rápida de URL y generador de código QR descargable en PNG.
-- **Capa de datos desacoplada (`src/lib/db/`):** Actualmente usa un archivo local JSON (`data/store.json`) para trabajar sin configuración externa. Para conectar PostgreSQL, Supabase o Prisma después, solo implementa la interfaz `LinnkRepository` en `src/lib/db/repository.ts` y actualízala en `src/lib/db/index.ts`.
+- **Capa de datos desacoplada (`src/lib/db/`):** Usa **MySQL (`mysql2`)** automáticamente cuando `DATABASE_URL` (`mysql://...`) está configurada (como en Hostinger), creando las tablas (`users` y `links`) y los datos demo al primer arranque. Si no hay `DATABASE_URL` en local, usa `data/store.json` sin configuración extra.
 
 ## Desarrollo local
 
