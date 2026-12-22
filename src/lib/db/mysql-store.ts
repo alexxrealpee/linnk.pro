@@ -16,6 +16,8 @@ import {
   ConflictError,
   type CreateLinkInput,
   type CreateUserInput,
+  type ImportProfileInput,
+  type ImportProfileResult,
   type LinnkRepository,
   type UpdateLinkInput,
   type UpdateProfileInput,
@@ -824,5 +826,205 @@ export class MysqlLinnkRepository implements LinnkRepository {
     );
     if (result.affectedRows === 0) return null;
     return this.findLinkById(linkId);
+  }
+
+  async importUserProfile(
+    input: ImportProfileInput
+  ): Promise<ImportProfileResult> {
+    const pool = await ensureReady();
+    const cleanUsername = input.username.trim().toLowerCase();
+    const cleanEmail = input.email.trim().toLowerCase();
+    const now = new Date().toISOString();
+
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+
+      const [existingRows] = await conn.execute<UserRow[]>(
+        "SELECT * FROM users WHERE username = ? LIMIT 1",
+        [cleanUsername]
+      );
+
+      if (existingRows[0]) {
+        const existing = mapUserRow(existingRows[0]);
+        if (input.mode === "skip") {
+          const [countRows] = await conn.execute<CountRow[]>(
+            "SELECT COUNT(*) AS count FROM links WHERE user_id = ?",
+            [existing.id]
+          );
+          await conn.commit();
+          return {
+            status: "skipped",
+            user: existing,
+            linksCount: Number(countRows[0]?.count ?? 0),
+          };
+        }
+
+        const updated: UserRecord = {
+          ...existing,
+          displayName: input.displayName.trim(),
+          bio: input.bio,
+          avatarUrl: input.avatarUrl || existing.avatarUrl,
+          avatarColor: input.avatarColor || existing.avatarColor,
+          themeId: input.themeId,
+          buttonStyle: input.buttonStyle,
+          socials: input.socials,
+          updatedAt: now,
+        };
+
+        await conn.execute(
+          `UPDATE users SET
+            display_name = ?,
+            bio = ?,
+            avatar_url = ?,
+            avatar_color = ?,
+            theme_id = ?,
+            button_style = ?,
+            socials_json = ?,
+            updated_at = ?
+          WHERE id = ?`,
+          [
+            updated.displayName,
+            updated.bio,
+            updated.avatarUrl,
+            updated.avatarColor,
+            updated.themeId,
+            updated.buttonStyle,
+            JSON.stringify(updated.socials),
+            updated.updatedAt,
+            existing.id,
+          ]
+        );
+
+        await conn.execute("DELETE FROM links WHERE user_id = ?", [existing.id]);
+
+        for (let idx = 0; idx < input.links.length; idx++) {
+          const item = input.links[idx];
+          await conn.execute(
+            `INSERT INTO links (
+              id, user_id, title, url, subtitle, icon, featured, active,
+              sort_order, clicks, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              `lnk_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`,
+              existing.id,
+              item.title.trim(),
+              item.url.trim(),
+              item.subtitle?.trim() ?? "",
+              item.icon?.trim() || "🔗",
+              item.featured ? 1 : 0,
+              item.active ?? true ? 1 : 0,
+              idx,
+              0,
+              now,
+              now,
+            ]
+          );
+        }
+
+        await conn.commit();
+        return {
+          status: "updated",
+          user: updated,
+          linksCount: input.links.length,
+        };
+      }
+
+      // Resolver correo único si ya existe otro usuario con el mismo email
+      let finalEmail = cleanEmail;
+      const [emailCheck] = await conn.execute<CountRow[]>(
+        "SELECT COUNT(*) AS count FROM users WHERE email = ?",
+        [finalEmail]
+      );
+      if (Number(emailCheck[0]?.count ?? 0) > 0) {
+        finalEmail = `${cleanUsername}@migrated.linnk.pro`;
+        const [emailCheck2] = await conn.execute<CountRow[]>(
+          "SELECT COUNT(*) AS count FROM users WHERE email = ?",
+          [finalEmail]
+        );
+        if (Number(emailCheck2[0]?.count ?? 0) > 0) {
+          finalEmail = `${cleanUsername}.${crypto.randomBytes(2).toString("hex")}@migrated.linnk.pro`;
+        }
+      }
+
+      const user: UserRecord = {
+        id: `usr_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`,
+        email: finalEmail,
+        passwordHash: input.passwordHash,
+        username: cleanUsername,
+        displayName: input.displayName.trim(),
+        bio: input.bio,
+        avatarUrl: input.avatarUrl,
+        avatarColor: input.avatarColor,
+        themeId: input.themeId,
+        buttonStyle: input.buttonStyle,
+        verified: false,
+        socials: input.socials,
+        profileViews: 0,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      await conn.execute(
+        `INSERT INTO users (
+          id, email, password_hash, username, display_name, bio,
+          avatar_url, avatar_color, theme_id, button_style, verified,
+          socials_json, profile_views, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          user.id,
+          user.email,
+          user.passwordHash,
+          user.username,
+          user.displayName,
+          user.bio,
+          user.avatarUrl,
+          user.avatarColor,
+          user.themeId,
+          user.buttonStyle,
+          0,
+          JSON.stringify(user.socials),
+          0,
+          user.createdAt,
+          user.updatedAt,
+        ]
+      );
+
+      for (let idx = 0; idx < input.links.length; idx++) {
+        const item = input.links[idx];
+        await conn.execute(
+          `INSERT INTO links (
+            id, user_id, title, url, subtitle, icon, featured, active,
+            sort_order, clicks, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            `lnk_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`,
+            user.id,
+            item.title.trim(),
+            item.url.trim(),
+            item.subtitle?.trim() ?? "",
+            item.icon?.trim() || "🔗",
+            item.featured ? 1 : 0,
+            item.active ?? true ? 1 : 0,
+            idx,
+            0,
+            now,
+            now,
+          ]
+        );
+      }
+
+      await conn.commit();
+      return {
+        status: "created",
+        user,
+        linksCount: input.links.length,
+      };
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
   }
 }

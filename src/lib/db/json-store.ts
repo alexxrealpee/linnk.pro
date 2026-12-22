@@ -6,6 +6,8 @@ import {
   ConflictError,
   type CreateLinkInput,
   type CreateUserInput,
+  type ImportProfileInput,
+  type ImportProfileResult,
   type LinnkRepository,
   type UpdateLinkInput,
   type UpdateProfileInput,
@@ -341,6 +343,121 @@ export class JsonLinnkRepository implements LinnkRepository {
       if (!link) return null;
       link.clicks += 1;
       return link;
+    });
+  }
+
+  async importUserProfile(
+    input: ImportProfileInput
+  ): Promise<ImportProfileResult> {
+    return withWriteLock((store) => {
+      const cleanUsername = input.username.trim().toLowerCase();
+      const cleanEmail = input.email.trim().toLowerCase();
+      const now = new Date().toISOString();
+
+      const existingIdx = store.users.findIndex(
+        (u) => u.username.toLowerCase() === cleanUsername
+      );
+
+      if (existingIdx !== -1) {
+        const existing = store.users[existingIdx];
+        if (input.mode === "skip") {
+          const existingLinks = store.links.filter(
+            (l) => l.userId === existing.id
+          );
+          return {
+            status: "skipped",
+            user: existing,
+            linksCount: existingLinks.length,
+          };
+        }
+
+        const updated: UserRecord = {
+          ...existing,
+          displayName: input.displayName.trim(),
+          bio: input.bio,
+          avatarUrl: input.avatarUrl || existing.avatarUrl,
+          avatarColor: input.avatarColor || existing.avatarColor,
+          themeId: input.themeId,
+          buttonStyle: input.buttonStyle,
+          socials: input.socials,
+          updatedAt: now,
+        };
+        store.users[existingIdx] = updated;
+
+        // Reemplazar enlaces importados del usuario
+        store.links = store.links.filter((l) => l.userId !== existing.id);
+        const importedLinks: LinkRecord[] = input.links.map((item, idx) => ({
+          id: `lnk_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`,
+          userId: existing.id,
+          title: item.title.trim(),
+          url: item.url.trim(),
+          subtitle: item.subtitle?.trim() ?? "",
+          icon: item.icon?.trim() || "🔗",
+          featured: Boolean(item.featured),
+          active: item.active ?? true,
+          order: idx,
+          clicks: 0,
+          createdAt: now,
+          updatedAt: now,
+        }));
+        store.links.push(...importedLinks);
+
+        return {
+          status: "updated",
+          user: updated,
+          linksCount: importedLinks.length,
+        };
+      }
+
+      // Evitar colisión de correo al importar múltiples páginas del mismo autor WP
+      let finalEmail = cleanEmail;
+      if (store.users.some((u) => u.email.toLowerCase() === finalEmail)) {
+        finalEmail = `${cleanUsername}@migrated.linnk.pro`;
+      }
+      if (store.users.some((u) => u.email.toLowerCase() === finalEmail)) {
+        finalEmail = `${cleanUsername}.${crypto.randomBytes(2).toString("hex")}@migrated.linnk.pro`;
+      }
+
+      const user: UserRecord = {
+        id: `usr_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`,
+        email: finalEmail,
+        passwordHash: input.passwordHash,
+        username: cleanUsername,
+        displayName: input.displayName.trim(),
+        bio: input.bio,
+        avatarUrl: input.avatarUrl,
+        avatarColor: input.avatarColor,
+        themeId: input.themeId,
+        buttonStyle: input.buttonStyle,
+        verified: false,
+        socials: input.socials,
+        profileViews: 0,
+        createdAt: now,
+        updatedAt: now,
+      };
+      store.users.push(user);
+
+      const importedLinks: LinkRecord[] = input.links.map((item, idx) => ({
+        id: `lnk_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`,
+        userId: user.id,
+        title: item.title.trim(),
+        url: item.url.trim(),
+        subtitle: item.subtitle?.trim() ?? "",
+        icon: item.icon?.trim() || "🔗",
+        featured: Boolean(item.featured),
+        active: item.active ?? true,
+        order: idx,
+        clicks: 0,
+        createdAt: now,
+        updatedAt: now,
+      }));
+      store.links.push(...importedLinks);
+
+      return {
+        status: "created",
+        user,
+        linksCount: importedLinks.length,
+      };
     });
   }
 }

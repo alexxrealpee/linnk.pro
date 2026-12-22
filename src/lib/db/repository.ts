@@ -50,6 +50,36 @@ export interface UpdateLinkInput {
   active?: boolean;
 }
 
+export interface ImportProfileLinkInput {
+  title: string;
+  url: string;
+  subtitle?: string;
+  icon?: string;
+  featured?: boolean;
+  active?: boolean;
+}
+
+export interface ImportProfileInput {
+  email: string;
+  passwordHash: string;
+  username: string;
+  displayName: string;
+  bio: string;
+  avatarUrl: string;
+  avatarColor: string;
+  themeId: ThemeId;
+  buttonStyle: ButtonStyle;
+  socials: SocialLink[];
+  links: ImportProfileLinkInput[];
+  mode: "skip" | "upsert";
+}
+
+export interface ImportProfileResult {
+  status: "created" | "updated" | "skipped";
+  user: UserRecord;
+  linksCount: number;
+}
+
 /**
  * Interfaz desacoplada del repositorio de datos.
  * Actualmente implementada con almacenamiento local JSON (json-store.ts).
@@ -79,4 +109,5 @@ export interface LinnkRepository {
   deleteLink(linkId: string, userId: string): Promise<boolean>;
   reorderLinks(userId: string, orderedIds: string[]): Promise<LinkRecord[]>;
   incrementLinkClicks(linkId: string): Promise<LinkRecord | null>;
+  importUserProfile(input: ImportProfileInput): Promise<ImportProfileResult>;
 }

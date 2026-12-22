@@ -15,6 +15,10 @@ function isMysqlConfigured(): boolean {
   );
 }
 
+export function getActiveStorageMode(): "mysql" | "json" {
+  return isMysqlConfigured() ? "mysql" : "json";
+}
+
 function getActiveRepository(): LinnkRepository {
   return isMysqlConfigured() ? mysqlRepo : jsonRepo;
 }
@@ -48,4 +52,6 @@ export const db: LinnkRepository = {
     getActiveRepository().reorderLinks(userId, orderedIds),
   incrementLinkClicks: (linkId) =>
     getActiveRepository().incrementLinkClicks(linkId),
+  importUserProfile: (input) =>
+    getActiveRepository().importUserProfile(input),
 };
