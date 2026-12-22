@@ -211,16 +211,15 @@ export function ProfileView({
 
   // Si el usuario usa Bloque HTML (o está editando en la pestaña HTML), abarca el 100% del dispositivo dentro de un div sin márgenes ni elementos extra
   if (isHtmlMode) {
+    if (!isPreview) {
+      return <CustomHtmlBlock html={profile.customHtml} mode="public" />;
+    }
     return (
-      <div
-        className={`m-0 flex w-full flex-col p-0 ${
-          isPreview ? "min-h-[582px]" : "min-h-dvh"
-        }`}
-      >
+      <div className="m-0 flex h-[582px] w-full flex-col p-0">
         {hasCustomHtml ? (
-          <CustomHtmlBlock html={profile.customHtml} mode={mode} />
+          <CustomHtmlBlock html={profile.customHtml} mode="preview" />
         ) : (
-          <div className="flex min-h-[582px] w-full flex-1 flex-col items-center justify-center bg-zinc-50 px-6 text-center text-zinc-400">
+          <div className="flex h-[582px] w-full flex-1 flex-col items-center justify-center bg-zinc-50 px-6 text-center text-zinc-400">
             <code className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 font-mono text-[11px] text-zinc-700">
               &lt;div&gt; ... &lt;/div&gt;
             </code>
@@ -397,28 +396,27 @@ export function ProfileView({
 
     return (
       <div
-        className={`relative flex flex-col items-center overflow-hidden bg-zinc-900 text-white ${
+        className={`relative flex flex-col items-center overflow-x-clip bg-zinc-900 text-white ${
           isPreview
             ? "min-h-full px-3.5 pt-5 pb-0"
             : "min-h-screen px-4 pt-7 pb-0 sm:pt-10"
         }`}
-        style={
-          hasCustomBg
-            ? {
-                backgroundImage: `url("${profile.backgroundImageUrl}")`,
-                backgroundSize: "cover",
-                backgroundPosition: "center top",
-                backgroundAttachment: isPreview ? "scroll" : "fixed",
-              }
-            : undefined
-        }
       >
+        {hasCustomBg && (
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none ${
+              isPreview ? "absolute" : "fixed"
+            } inset-0 z-0 bg-cover bg-top bg-no-repeat`}
+            style={{ backgroundImage: `url("${profile.backgroundImageUrl}")` }}
+          />
+        )}
         {/* Velo sutil para mantener la foto nítida y el texto blanco legible */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 ${
-            hasCustomBg ? "bg-black/22" : "bg-zinc-900"
-          }`}
+          className={`pointer-events-none ${
+            isPreview ? "absolute" : "fixed"
+          } inset-0 z-0 ${hasCustomBg ? "bg-black/22" : "bg-zinc-900"}`}
         />
 
         <div
@@ -747,23 +745,24 @@ export function ProfileView({
         isPreview
           ? "min-h-full px-4 py-7"
           : "min-h-screen px-4 py-10 sm:py-14"
-      } relative flex flex-col items-center transition-colors duration-300`}
-      style={
-        hasCustomBg
-          ? {
-              backgroundImage: `url("${profile.backgroundImageUrl}")`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-              backgroundAttachment: isPreview ? "scroll" : "fixed",
-            }
-          : undefined
-      }
+      } relative flex flex-col items-center overflow-x-clip transition-colors duration-300`}
     >
       {hasCustomBg && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-black/55"
-        />
+        <>
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none ${
+              isPreview ? "absolute" : "fixed"
+            } inset-0 z-0 bg-cover bg-center bg-no-repeat`}
+            style={{ backgroundImage: `url("${profile.backgroundImageUrl}")` }}
+          />
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none ${
+              isPreview ? "absolute" : "fixed"
+            } inset-0 z-0 bg-black/55`}
+          />
+        </>
       )}
 
       <div

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionUserId } from "@/lib/auth";
+import { getSessionUserId, isTrustedDashboardMutation } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { normalizeUrl, updateLinkSchema } from "@/lib/validation";
 
@@ -7,6 +7,9 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  if (!isTrustedDashboardMutation(request)) {
+    return NextResponse.json({ error: "Origen no permitido." }, { status: 403 });
+  }
   const userId = await getSessionUserId();
   if (!userId) {
     return NextResponse.json({ error: "No autorizado." }, { status: 401 });
@@ -45,9 +48,12 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  if (!isTrustedDashboardMutation(request)) {
+    return NextResponse.json({ error: "Origen no permitido." }, { status: 403 });
+  }
   const userId = await getSessionUserId();
   if (!userId) {
     return NextResponse.json({ error: "No autorizado." }, { status: 401 });

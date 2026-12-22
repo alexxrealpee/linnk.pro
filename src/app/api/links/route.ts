@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionUserId } from "@/lib/auth";
+import { getSessionUserId, isTrustedDashboardMutation } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { createLinkSchema, normalizeUrl } from "@/lib/validation";
 
@@ -13,6 +13,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!isTrustedDashboardMutation(request)) {
+    return NextResponse.json({ error: "Origen no permitido." }, { status: 403 });
+  }
   const userId = await getSessionUserId();
   if (!userId) {
     return NextResponse.json({ error: "No autorizado." }, { status: 401 });
