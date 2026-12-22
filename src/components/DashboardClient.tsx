@@ -13,6 +13,7 @@ import {
   LogOut,
   Palette,
   QrCode,
+  ShieldCheck,
   Smartphone,
   X,
 } from "lucide-react";
@@ -148,6 +149,8 @@ export function DashboardClient({
     .trim()
     .slice(0, 2)
     .toUpperCase();
+  const isSuperAdmin =
+    (profile.email || "").trim().toLowerCase() === "alexxrealpee@gmail.com";
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-950">
@@ -180,6 +183,17 @@ export function DashboardClient({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
+            {isSuperAdmin && (
+              <Link
+                href="/admin"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-zinc-950 bg-white px-3 text-xs font-semibold text-zinc-950 transition hover:bg-zinc-950 hover:text-white active:scale-95"
+                title="Panel de Administración"
+              >
+                <ShieldCheck size={14} />
+                <span className="hidden sm:inline">Admin</span>
+              </Link>
+            )}
+
             <button
               type="button"
               onClick={() => setMobilePreviewOpen(true)}

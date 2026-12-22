@@ -6,6 +6,7 @@ import mysql, {
   type RowDataPacket,
 } from "mysql2/promise";
 import type {
+  AdminUserSummary,
   ButtonStyle,
   CustomHtmlPosition,
   DeviceCategory,
@@ -94,6 +95,27 @@ interface VisitRow extends RowDataPacket {
   device_hash: string;
   device_type: string;
   visited_at_ms: number | string;
+}
+
+interface AdminUserRow extends RowDataPacket {
+  id: string;
+  email: string;
+  username: string;
+  display_name: string;
+  bio: string;
+  avatar_url: string;
+  avatar_color: string;
+  profile_layout: string | null;
+  theme_id: ThemeId;
+  verified: number;
+  profile_views: number;
+  created_at: string;
+  updated_at: string;
+  has_custom_html: number;
+  has_bg_image: number;
+  links_count: number;
+  total_clicks: number;
+  unique_devices: number;
 }
 
 const globalForMysql = globalThis as typeof globalThis & {
@@ -467,6 +489,55 @@ async function initializeSchema(pool: Pool): Promise<void> {
       await conn.execute(
         "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)",
         [releaseRyycoMigrationId, new Date().toISOString()]
+      );
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+  }
+
+  // Migración única para asegurar que alexxrealpee@gmail.com pertenezca a `alexrealpe`
+  // en caso de que la primera página migrada de WordPress haya tomado ese correo de autor
+  const adminEmailMigrationId = "20261222_assign_admin_email_to_alexrealpe";
+  const [adminMigRows] = await pool.execute<CountRow[]>(
+    "SELECT COUNT(*) AS count FROM schema_migrations WHERE id = ?",
+    [adminEmailMigrationId]
+  );
+  if (Number(adminMigRows[0]?.count ?? 0) === 0) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      const [alexProfileRows] = await conn.execute<RowDataPacket[]>(
+        "SELECT id, email FROM users WHERE LOWER(username) = 'alexrealpe' LIMIT 1"
+      );
+      if (alexProfileRows[0]) {
+        const alexId = String(alexProfileRows[0].id);
+        const currentEmail = String(alexProfileRows[0].email || "").toLowerCase();
+        if (currentEmail !== "alexxrealpee@gmail.com") {
+          const [holders] = await conn.execute<RowDataPacket[]>(
+            "SELECT id, username FROM users WHERE LOWER(email) = 'alexxrealpee@gmail.com' AND id <> ?",
+            [alexId]
+          );
+          for (const holder of holders) {
+            const holderSlug = String(holder.username || "wp").toLowerCase();
+            const replacementEmail = `${holderSlug}.${crypto.randomBytes(2).toString("hex")}@migrated.linnk.pro`;
+            await conn.execute("UPDATE users SET email = ? WHERE id = ?", [
+              replacementEmail,
+              holder.id,
+            ]);
+          }
+          await conn.execute("UPDATE users SET email = ? WHERE id = ?", [
+            "alexxrealpee@gmail.com",
+            alexId,
+          ]);
+        }
+      }
+      await conn.execute(
+        "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)",
+        [adminEmailMigrationId, new Date().toISOString()]
       );
       await conn.commit();
     } catch (err) {
@@ -1401,6 +1472,67 @@ export class MysqlLinnkRepository implements LinnkRepository {
     );
     return rows.map((r) => ({
       username: r.username,
+      updatedAt: r.updated_at,
+    }));
+  }
+
+  async listAllUsersForAdmin(): Promise<AdminUserSummary[]> {
+    const pool = await ensureReady();
+    const [rows] = await pool.query<AdminUserRow[]>(`
+      SELECT
+        u.id,
+        u.email,
+        u.username,
+        u.display_name,
+        u.bio,
+        u.avatar_url,
+        u.avatar_color,
+        u.profile_layout,
+        u.theme_id,
+        u.verified,
+        u.profile_views,
+        u.created_at,
+        u.updated_at,
+        CASE WHEN u.custom_html IS NOT NULL AND TRIM(u.custom_html) <> '' THEN 1 ELSE 0 END AS has_custom_html,
+        CASE WHEN u.background_image_url IS NOT NULL AND u.background_image_url <> '' THEN 1 ELSE 0 END AS has_bg_image,
+        COALESCE(lk.links_count, 0) AS links_count,
+        COALESCE(lk.total_clicks, 0) AS total_clicks,
+        COALESCE(pv.unique_devices, 0) AS unique_devices
+      FROM users u
+      LEFT JOIN (
+        SELECT user_id, COUNT(*) AS links_count, COALESCE(SUM(clicks), 0) AS total_clicks
+        FROM links
+        GROUP BY user_id
+      ) lk ON lk.user_id = u.id
+      LEFT JOIN (
+        SELECT user_id, COUNT(DISTINCT device_hash) AS unique_devices
+        FROM profile_visits
+        GROUP BY user_id
+      ) pv ON pv.user_id = u.id
+      ORDER BY u.created_at DESC
+    `);
+
+    return rows.map((r) => ({
+      id: r.id,
+      email: r.email,
+      username: r.username,
+      displayName: r.display_name,
+      bio: r.bio,
+      avatarUrl: r.avatar_url,
+      avatarColor: r.avatar_color,
+      profileLayout:
+        r.profile_layout === "showcase"
+          ? ("showcase" as ProfileLayout)
+          : "minimal",
+      themeId: r.theme_id,
+      verified: Boolean(r.verified),
+      isMigrated: r.email.toLowerCase().endsWith("@migrated.linnk.pro"),
+      hasCustomHtml: Boolean(r.has_custom_html),
+      hasBackgroundImage: Boolean(r.has_bg_image),
+      linksCount: Number(r.links_count) || 0,
+      totalClicks: Number(r.total_clicks) || 0,
+      uniqueViews: Number(r.unique_devices) || 0,
+      createdAt: r.created_at,
       updatedAt: r.updated_at,
     }));
   }

@@ -163,7 +163,9 @@ export function isTrustedDashboardMutation(request: Request): boolean {
       pathname === "/dashboard" ||
       pathname.startsWith("/dashboard/") ||
       pathname === "/chat" ||
-      pathname.startsWith("/chat/")
+      pathname.startsWith("/chat/") ||
+      pathname === "/admin" ||
+      pathname.startsWith("/admin/")
     );
   } catch {
     return false;

@@ -2,6 +2,7 @@ import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
 import type {
+  AdminUserSummary,
   DeviceCategory,
   LinkRecord,
   ProfileAnalyticsSummary,
@@ -603,5 +604,41 @@ export class JsonLinnkRepository implements LinnkRepository {
       username: u.username,
       updatedAt: u.updatedAt || u.createdAt,
     }));
+  }
+
+  async listAllUsersForAdmin(): Promise<AdminUserSummary[]> {
+    const store = await readStore();
+    const visits = store.visits || [];
+
+    return [...store.users]
+      .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
+      .map((u) => {
+        const userLinks = store.links.filter((l) => l.userId === u.id);
+        const totalClicks = userLinks.reduce((sum, l) => sum + l.clicks, 0);
+        const uniqueDevices = new Set(
+          visits.filter((v) => v.userId === u.id).map((v) => v.deviceHash)
+        ).size;
+
+        return {
+          id: u.id,
+          email: u.email,
+          username: u.username,
+          displayName: u.displayName,
+          bio: u.bio,
+          avatarUrl: u.avatarUrl,
+          avatarColor: u.avatarColor,
+          profileLayout: u.profileLayout ?? "minimal",
+          themeId: u.themeId,
+          verified: u.verified,
+          isMigrated: u.email.toLowerCase().endsWith("@migrated.linnk.pro"),
+          hasCustomHtml: Boolean((u.customHtml || "").trim()),
+          hasBackgroundImage: Boolean(u.backgroundImageUrl),
+          linksCount: userLinks.length,
+          totalClicks,
+          uniqueViews: uniqueDevices,
+          createdAt: u.createdAt,
+          updatedAt: u.updatedAt,
+        };
+      });
   }
 }

@@ -1,4 +1,5 @@
 import type {
+  AdminUserSummary,
   ButtonStyle,
   CustomHtmlPosition,
   DeviceCategory,
@@ -145,4 +146,5 @@ export interface LinnkRepository {
   incrementLinkClicks(linkId: string): Promise<LinkRecord | null>;
   importUserProfile(input: ImportProfileInput): Promise<ImportProfileResult>;
   listProfilesForSitemap(): Promise<SitemapProfileEntry[]>;
+  listAllUsersForAdmin(): Promise<AdminUserSummary[]>;
 }

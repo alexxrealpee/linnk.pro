@@ -61,4 +61,6 @@ export const db: LinnkRepository = {
     getActiveRepository().importUserProfile(input),
   listProfilesForSitemap: () =>
     getActiveRepository().listProfilesForSitemap(),
+  listAllUsersForAdmin: () =>
+    getActiveRepository().listAllUsersForAdmin(),
 };

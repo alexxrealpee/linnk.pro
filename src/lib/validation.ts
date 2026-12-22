@@ -13,6 +13,7 @@ export const RESERVED_USERNAMES = new Set([
   "logout",
   "dashboard",
   "admin",
+  "chat",
   "settings",
   "profile",
   "account",

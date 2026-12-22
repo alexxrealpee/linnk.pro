@@ -119,3 +119,24 @@ export interface ProfileAnalyticsSummary {
   totalUniqueDevices: number;
   periods: Record<AnalyticsPeriod, PeriodAnalytics>;
 }
+
+export interface AdminUserSummary {
+  id: string;
+  email: string;
+  username: string;
+  displayName: string;
+  bio: string;
+  avatarUrl: string;
+  avatarColor: string;
+  profileLayout: ProfileLayout;
+  themeId: ThemeId;
+  verified: boolean;
+  isMigrated: boolean;
+  hasCustomHtml: boolean;
+  hasBackgroundImage: boolean;
+  linksCount: number;
+  totalClicks: number;
+  uniqueViews: number;
+  createdAt: string;
+  updatedAt: string;
+}
