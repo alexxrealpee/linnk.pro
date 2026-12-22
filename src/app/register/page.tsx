@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { GoogleIcon } from "@/components/GoogleIcon";
+import { signInWithGoogleFirebase } from "@/lib/firebase-client";
 
 function RegisterFormContent() {
   const router = useRouter();
@@ -20,6 +21,45 @@ function RegisterFormContent() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  async function handleGoogleRegister() {
+    setError(null);
+    setGoogleLoading(true);
+    try {
+      const googleResult = await signInWithGoogleFirebase();
+      if (!googleResult) {
+        setGoogleLoading(false);
+        return;
+      }
+
+      const res = await fetch("/api/auth/firebase", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          idToken: googleResult.idToken,
+          intent: "login",
+          preferredUsername: username || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "No pudimos crear tu cuenta con Google.");
+        setGoogleLoading(false);
+        return;
+      }
+
+      router.push("/dashboard");
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "No pudimos continuar con Google."
+      );
+      setGoogleLoading(false);
+    }
+  }
 
   const [usernameStatus, setUsernameStatus] = useState<
     "idle" | "checking" | "available" | "unavailable"
@@ -112,13 +152,19 @@ function RegisterFormContent() {
           .
         </p>
 
-        <a
-          href="/api/auth/google?intent=login"
-          className="mt-5 flex w-full items-center justify-center gap-2.5 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-900 transition hover:bg-zinc-50"
+        <button
+          type="button"
+          onClick={handleGoogleRegister}
+          disabled={googleLoading || submitting}
+          className="mt-5 flex w-full items-center justify-center gap-2.5 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-900 transition hover:bg-zinc-50 disabled:opacity-60 cursor-pointer"
         >
-          <GoogleIcon size={18} />
-          Continuar con Google
-        </a>
+          {googleLoading ? (
+            <Loader2 size={17} className="animate-spin text-zinc-500" />
+          ) : (
+            <GoogleIcon size={18} />
+          )}
+          {googleLoading ? "Conectando con Google..." : "Continuar con Google"}
+        </button>
 
         <div className="my-5 flex items-center gap-3 text-xs text-zinc-400">
           <div className="h-px flex-1 bg-zinc-200" />

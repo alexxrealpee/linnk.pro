@@ -19,6 +19,7 @@ import {
 import { BrandLogo, BrandMark } from "@/components/BrandLogo";
 import { GoogleIcon } from "@/components/GoogleIcon";
 import { ProfileView } from "@/components/ProfileView";
+import { signInWithGoogleFirebase } from "@/lib/firebase-client";
 import type {
   ButtonStyle,
   LinkRecord,
@@ -849,16 +850,42 @@ export function ChatBuilderHome({
     }
   }
 
-  function handleContinueWithGoogle() {
+  async function handleContinueWithGoogle() {
+    setAuthError(null);
+    setPublishing(true);
     try {
-      window.localStorage.setItem(
-        DRAFT_STORAGE_KEY,
-        JSON.stringify({ draft, messages: messages.slice(-24) })
+      const googleResult = await signInWithGoogleFirebase();
+      if (!googleResult) {
+        setPublishing(false);
+        return;
+      }
+
+      const authRes = await fetch("/api/auth/firebase", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          idToken: googleResult.idToken,
+          intent: "publish",
+        }),
+      });
+      const authData = await authRes.json();
+      if (!authRes.ok) {
+        setAuthError(
+          authData.error || "No pudimos verificar tu cuenta de Google."
+        );
+        setPublishing(false);
+        return;
+      }
+
+      await executePublish(draft);
+    } catch (err) {
+      setAuthError(
+        err instanceof Error
+          ? err.message
+          : "Error al iniciar sesión con Google."
       );
-    } catch {
-      // Ignorar
+      setPublishing(false);
     }
-    window.location.href = "/api/auth/google?intent=publish";
   }
 
   async function handleEmailAuthAndPublish(e: React.FormEvent) {
@@ -1425,8 +1452,12 @@ export function ChatBuilderHome({
                 disabled={publishing}
                 className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-900 transition hover:bg-zinc-50 disabled:opacity-60 cursor-pointer"
               >
-                <GoogleIcon size={18} />
-                Continuar con Google
+                {publishing ? (
+                  <Loader2 size={17} className="animate-spin text-zinc-500" />
+                ) : (
+                  <GoogleIcon size={18} />
+                )}
+                {publishing ? "Conectando y publicando..." : "Continuar con Google"}
               </button>
 
               {!showEmailAuth ? (

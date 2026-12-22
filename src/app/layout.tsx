@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { FirebaseAnalyticsInit } from "@/components/FirebaseAnalyticsInit";
 import { CORE_SEO_KEYWORDS, getSiteUrl, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 
@@ -65,6 +66,7 @@ export default function RootLayout({
   return (
     <html lang="es" className={inter.variable}>
       <body className="min-h-screen bg-white text-zinc-950 antialiased">
+        <FirebaseAnalyticsInit />
         {children}
       </body>
     </html>
