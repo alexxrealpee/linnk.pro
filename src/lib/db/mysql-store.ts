@@ -7,6 +7,7 @@ import mysql, {
 } from "mysql2/promise";
 import type {
   ButtonStyle,
+  CustomHtmlPosition,
   LinkRecord,
   SocialLink,
   ThemeId,
@@ -36,6 +37,8 @@ interface UserRow extends RowDataPacket {
   avatar_color: string;
   background_image_url: string | null;
   qr_image_url: string | null;
+  custom_html: string | null;
+  custom_html_position: string | null;
   theme_id: ThemeId;
   button_style: ButtonStyle;
   verified: number;
@@ -218,6 +221,12 @@ function mapUserRow(row: UserRow): UserRecord {
     avatarColor: row.avatar_color,
     backgroundImageUrl: row.background_image_url ?? "",
     qrImageUrl: row.qr_image_url ?? "",
+    customHtml: row.custom_html ?? "",
+    customHtmlPosition:
+      row.custom_html_position === "bottom" ||
+      row.custom_html_position === "full"
+        ? (row.custom_html_position as CustomHtmlPosition)
+        : "top",
     themeId: row.theme_id,
     buttonStyle: row.button_style,
     verified: Boolean(row.verified),
@@ -273,6 +282,8 @@ async function initializeSchema(pool: Pool): Promise<void> {
       avatar_color VARCHAR(64) NOT NULL,
       background_image_url MEDIUMTEXT NULL,
       qr_image_url MEDIUMTEXT NULL,
+      custom_html MEDIUMTEXT NULL,
+      custom_html_position VARCHAR(16) NULL,
       theme_id VARCHAR(32) NOT NULL DEFAULT 'minimal',
       button_style VARCHAR(32) NOT NULL DEFAULT 'rounded',
       verified TINYINT(1) NOT NULL DEFAULT 0,
@@ -308,6 +319,8 @@ async function initializeSchema(pool: Pool): Promise<void> {
   };
   await addColumnIfMissing("background_image_url", "MEDIUMTEXT NULL");
   await addColumnIfMissing("qr_image_url", "MEDIUMTEXT NULL");
+  await addColumnIfMissing("custom_html", "MEDIUMTEXT NULL");
+  await addColumnIfMissing("custom_html_position", "VARCHAR(16) NULL");
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS links (
@@ -480,6 +493,8 @@ export class MysqlLinnkRepository implements LinnkRepository {
       avatarColor: "bg-zinc-950",
       backgroundImageUrl: "",
       qrImageUrl: "",
+      customHtml: "",
+      customHtmlPosition: "top",
       themeId: "minimal",
       buttonStyle: "rounded",
       verified: false,
@@ -608,6 +623,12 @@ export class MysqlLinnkRepository implements LinnkRepository {
           : current.backgroundImageUrl,
       qrImageUrl:
         input.qrImageUrl !== undefined ? input.qrImageUrl : current.qrImageUrl,
+      customHtml:
+        input.customHtml !== undefined ? input.customHtml : current.customHtml,
+      customHtmlPosition:
+        input.customHtmlPosition !== undefined
+          ? input.customHtmlPosition
+          : current.customHtmlPosition,
       themeId: input.themeId ?? current.themeId,
       buttonStyle: input.buttonStyle ?? current.buttonStyle,
       socials: input.socials !== undefined ? input.socials : current.socials,
@@ -624,6 +645,8 @@ export class MysqlLinnkRepository implements LinnkRepository {
           avatar_color = ?,
           background_image_url = ?,
           qr_image_url = ?,
+          custom_html = ?,
+          custom_html_position = ?,
           theme_id = ?,
           button_style = ?,
           socials_json = ?,
@@ -637,6 +660,8 @@ export class MysqlLinnkRepository implements LinnkRepository {
           updated.avatarColor,
           updated.backgroundImageUrl,
           updated.qrImageUrl,
+          updated.customHtml,
+          updated.customHtmlPosition,
           updated.themeId,
           updated.buttonStyle,
           JSON.stringify(updated.socials),
@@ -921,6 +946,12 @@ export class MysqlLinnkRepository implements LinnkRepository {
           backgroundImageUrl:
             input.backgroundImageUrl || existing.backgroundImageUrl || "",
           qrImageUrl: input.qrImageUrl || existing.qrImageUrl || "",
+          customHtml:
+            input.customHtml !== undefined
+              ? input.customHtml
+              : (existing.customHtml ?? ""),
+          customHtmlPosition:
+            input.customHtmlPosition ?? existing.customHtmlPosition ?? "top",
           themeId: input.themeId,
           buttonStyle: input.buttonStyle,
           socials: input.socials,
@@ -935,6 +966,8 @@ export class MysqlLinnkRepository implements LinnkRepository {
             avatar_color = ?,
             background_image_url = ?,
             qr_image_url = ?,
+            custom_html = ?,
+            custom_html_position = ?,
             theme_id = ?,
             button_style = ?,
             socials_json = ?,
@@ -947,6 +980,8 @@ export class MysqlLinnkRepository implements LinnkRepository {
             updated.avatarColor,
             updated.backgroundImageUrl,
             updated.qrImageUrl,
+            updated.customHtml,
+            updated.customHtmlPosition,
             updated.themeId,
             updated.buttonStyle,
             JSON.stringify(updated.socials),
@@ -1017,6 +1052,8 @@ export class MysqlLinnkRepository implements LinnkRepository {
         avatarColor: input.avatarColor,
         backgroundImageUrl: input.backgroundImageUrl,
         qrImageUrl: input.qrImageUrl,
+        customHtml: input.customHtml ?? "",
+        customHtmlPosition: input.customHtmlPosition ?? "top",
         themeId: input.themeId,
         buttonStyle: input.buttonStyle,
         verified: false,
@@ -1030,9 +1067,10 @@ export class MysqlLinnkRepository implements LinnkRepository {
         `INSERT INTO users (
           id, email, password_hash, username, display_name, bio,
           avatar_url, avatar_color, background_image_url, qr_image_url,
+          custom_html, custom_html_position,
           theme_id, button_style, verified,
           socials_json, profile_views, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           user.id,
           user.email,
@@ -1044,6 +1082,8 @@ export class MysqlLinnkRepository implements LinnkRepository {
           user.avatarColor,
           user.backgroundImageUrl,
           user.qrImageUrl,
+          user.customHtml,
+          user.customHtmlPosition,
           user.themeId,
           user.buttonStyle,
           0,

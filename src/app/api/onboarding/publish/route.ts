@@ -21,6 +21,7 @@ import {
 } from "@/lib/validation";
 import type {
   ButtonStyle,
+  CustomHtmlPosition,
   SocialLink,
   SocialPlatform,
   ThemeId,
@@ -35,6 +36,11 @@ const publishDraftSchema = z.object({
   avatarUrl: z.string().trim().max(600000).optional().default(""),
   backgroundImageUrl: z.string().trim().max(1500000).optional().default(""),
   qrImageUrl: z.string().trim().max(1500000).optional().default(""),
+  customHtml: z.string().max(250000).optional().default(""),
+  customHtmlPosition: z
+    .enum(["top", "bottom", "full"])
+    .optional()
+    .default("top"),
   themeId: z
     .enum([
       "minimal",
@@ -212,6 +218,8 @@ export async function POST(request: Request) {
         avatarUrl: avatarUrl || undefined,
         backgroundImageUrl,
         qrImageUrl: qrImageUrl || undefined,
+        customHtml: data.customHtml,
+        customHtmlPosition: data.customHtmlPosition as CustomHtmlPosition,
         themeId: data.themeId as ThemeId,
         buttonStyle: data.buttonStyle as ButtonStyle,
         socials,
@@ -252,6 +260,8 @@ export async function POST(request: Request) {
         avatarColor: "bg-zinc-950",
         backgroundImageUrl,
         qrImageUrl,
+        customHtml: data.customHtml,
+        customHtmlPosition: data.customHtmlPosition as CustomHtmlPosition,
         themeId: data.themeId as ThemeId,
         buttonStyle: data.buttonStyle as ButtonStyle,
         socials,

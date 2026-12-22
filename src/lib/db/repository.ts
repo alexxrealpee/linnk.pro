@@ -1,5 +1,6 @@
 import type {
   ButtonStyle,
+  CustomHtmlPosition,
   LinkRecord,
   SocialLink,
   ThemeId,
@@ -28,6 +29,8 @@ export interface UpdateProfileInput {
   avatarColor?: string;
   backgroundImageUrl?: string;
   qrImageUrl?: string;
+  customHtml?: string;
+  customHtmlPosition?: CustomHtmlPosition;
   themeId?: ThemeId;
   buttonStyle?: ButtonStyle;
   socials?: SocialLink[];
@@ -71,6 +74,8 @@ export interface ImportProfileInput {
   avatarColor: string;
   backgroundImageUrl: string;
   qrImageUrl: string;
+  customHtml?: string;
+  customHtmlPosition?: CustomHtmlPosition;
   themeId: ThemeId;
   buttonStyle: ButtonStyle;
   socials: SocialLink[];

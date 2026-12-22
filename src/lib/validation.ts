@@ -208,6 +208,8 @@ export const updateProfileSchema = z.object({
       message: "La imagen QR debe ser una URL válida o JPG/PNG/WebP.",
     })
     .optional(),
+  customHtml: z.string().max(250000, "El bloque HTML supera el límite permitido.").optional(),
+  customHtmlPosition: z.enum(["top", "bottom", "full"]).optional(),
   avatarColor: z
     .string()
     .trim()

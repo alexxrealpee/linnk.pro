@@ -140,6 +140,8 @@ export class JsonLinnkRepository implements LinnkRepository {
         avatarColor: "bg-zinc-950",
         backgroundImageUrl: "",
         qrImageUrl: "",
+        customHtml: "",
+        customHtmlPosition: "top",
         themeId: "minimal",
         buttonStyle: "rounded",
         verified: false,
@@ -217,6 +219,14 @@ export class JsonLinnkRepository implements LinnkRepository {
           input.qrImageUrl !== undefined
             ? input.qrImageUrl
             : (current.qrImageUrl ?? ""),
+        customHtml:
+          input.customHtml !== undefined
+            ? input.customHtml
+            : (current.customHtml ?? ""),
+        customHtmlPosition:
+          input.customHtmlPosition !== undefined
+            ? input.customHtmlPosition
+            : (current.customHtmlPosition ?? "top"),
         themeId: input.themeId ?? current.themeId,
         buttonStyle: input.buttonStyle ?? current.buttonStyle,
         socials: input.socials !== undefined ? input.socials : current.socials,
@@ -391,6 +401,12 @@ export class JsonLinnkRepository implements LinnkRepository {
           backgroundImageUrl:
             input.backgroundImageUrl || existing.backgroundImageUrl || "",
           qrImageUrl: input.qrImageUrl || existing.qrImageUrl || "",
+          customHtml:
+            input.customHtml !== undefined
+              ? input.customHtml
+              : (existing.customHtml ?? ""),
+          customHtmlPosition:
+            input.customHtmlPosition ?? existing.customHtmlPosition ?? "top",
           themeId: input.themeId,
           buttonStyle: input.buttonStyle,
           socials: input.socials,
@@ -443,6 +459,8 @@ export class JsonLinnkRepository implements LinnkRepository {
         avatarColor: input.avatarColor,
         backgroundImageUrl: input.backgroundImageUrl,
         qrImageUrl: input.qrImageUrl,
+        customHtml: input.customHtml ?? "",
+        customHtmlPosition: input.customHtmlPosition ?? "top",
         themeId: input.themeId,
         buttonStyle: input.buttonStyle,
         verified: false,

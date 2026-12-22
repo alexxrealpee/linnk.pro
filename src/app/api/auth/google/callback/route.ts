@@ -74,7 +74,7 @@ export async function GET(request: Request) {
   const errorRedirect = (reason: string) =>
     NextResponse.redirect(
       intent === "publish"
-        ? `${origin}/?authError=${encodeURIComponent(reason)}`
+        ? `${origin}/chat?authError=${encodeURIComponent(reason)}`
         : `${origin}/login?error=${encodeURIComponent(reason)}`
     );
 
@@ -146,7 +146,7 @@ export async function GET(request: Request) {
           sub: googleUser.sub || "",
         });
       }
-      return NextResponse.redirect(`${origin}/?completePublish=1`);
+      return NextResponse.redirect(`${origin}/chat?completePublish=1`);
     }
 
     // Flujo de login directo (/login o /register)

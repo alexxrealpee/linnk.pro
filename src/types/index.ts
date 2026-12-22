@@ -10,6 +10,8 @@ export type ThemeId =
 
 export type ButtonStyle = "pill" | "rounded" | "sharp" | "outline" | "shadow";
 
+export type CustomHtmlPosition = "top" | "bottom" | "full";
+
 export type SocialPlatform =
   | "instagram"
   | "twitter"
@@ -52,6 +54,8 @@ export interface UserRecord {
   avatarColor: string;
   backgroundImageUrl: string;
   qrImageUrl: string;
+  customHtml: string;
+  customHtmlPosition: CustomHtmlPosition;
   themeId: ThemeId;
   buttonStyle: ButtonStyle;
   verified: boolean;
@@ -70,6 +74,8 @@ export interface PublicProfile {
   avatarColor: string;
   backgroundImageUrl: string;
   qrImageUrl: string;
+  customHtml: string;
+  customHtmlPosition: CustomHtmlPosition;
   themeId: ThemeId;
   buttonStyle: ButtonStyle;
   verified: boolean;

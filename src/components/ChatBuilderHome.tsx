@@ -4,24 +4,32 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  ArrowLeft,
   ArrowUp,
   ArrowUpRight,
   Check,
+  CheckCircle2,
+  Code2,
   Copy,
   Image as ImageIcon,
   LayoutDashboard,
   Loader2,
+  MessageSquare,
   RotateCcw,
   Smartphone,
+  Trash2,
   UserCircle2,
   X,
+  XCircle,
 } from "lucide-react";
 import { BrandLogo, BrandMark } from "@/components/BrandLogo";
+import { HTML_STARTER_SNIPPETS } from "@/components/dashboard/HtmlTab";
 import { GoogleIcon } from "@/components/GoogleIcon";
 import { ProfileView } from "@/components/ProfileView";
 import { signInWithGoogleFirebase } from "@/lib/firebase-client";
 import type {
   ButtonStyle,
+  CustomHtmlPosition,
   LinkRecord,
   PublicProfile,
   ThemeId,
@@ -59,6 +67,8 @@ interface OnboardingDraft {
   bio: string;
   avatarUrl: string;
   backgroundImageUrl: string;
+  customHtml: string;
+  customHtmlPosition: CustomHtmlPosition;
   themeId: ThemeId;
   buttonStyle: ButtonStyle;
   links: DraftLink[];
@@ -85,6 +95,8 @@ const INITIAL_DRAFT: OnboardingDraft = {
   bio: "",
   avatarUrl: "",
   backgroundImageUrl: "",
+  customHtml: "",
+  customHtmlPosition: "top",
   themeId: "minimal",
   buttonStyle: "rounded",
   links: [],
@@ -231,6 +243,13 @@ export function ChatBuilderHome({
   const searchParams = useSearchParams();
 
   const [draft, setDraft] = useState<OnboardingDraft>(INITIAL_DRAFT);
+  const [studioMode, setStudioMode] = useState<"chat" | "html">(() =>
+    searchParams.get("mode") === "html" ? "html" : "chat"
+  );
+  const [htmlUsernameCheck, setHtmlUsernameCheck] = useState<
+    "idle" | "checking" | "available" | "unavailable"
+  >("idle");
+  const [htmlUsernameReason, setHtmlUsernameReason] = useState<string>("");
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -251,10 +270,56 @@ export function ChatBuilderHome({
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bgInputRef = useRef<HTMLInputElement>(null);
+  const chatInputRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const autoPublishAttemptedRef = useRef(false);
 
   const isAuthenticated = Boolean(sessionUser || hasGooglePending);
+
+  // Enfocar automáticamente el input al entrar desde la landing
+  useEffect(() => {
+    if (studioMode === "chat") {
+      chatInputRef.current?.focus();
+    }
+  }, [studioMode, hydrated]);
+
+  // Verificador en vivo de username cuando el usuario está en modo Bloque HTML
+  useEffect(() => {
+    if (studioMode !== "html") return;
+    const clean = cleanHandleInput(draft.username);
+    if (!clean) {
+      setHtmlUsernameCheck("idle");
+      setHtmlUsernameReason("");
+      return;
+    }
+    setHtmlUsernameCheck("checking");
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/username/check?username=${encodeURIComponent(clean)}`,
+          { signal: controller.signal }
+        );
+        const data = await res.json();
+        if (controller.signal.aborted) return;
+        if (data.available) {
+          setHtmlUsernameCheck("available");
+          setHtmlUsernameReason("");
+        } else {
+          setHtmlUsernameCheck("unavailable");
+          setHtmlUsernameReason(data.reason || "No disponible.");
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setHtmlUsernameCheck("idle");
+        }
+      }
+    }, 260);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [draft.username, studioMode]);
 
   // Cargar borrador persistido en localStorage
   useEffect(() => {
@@ -266,7 +331,10 @@ export function ChatBuilderHome({
           messages?: ChatMessage[];
         };
         if (parsed.draft && parsed.draft.username !== undefined) {
-          setDraft(parsed.draft);
+          setDraft({
+            ...INITIAL_DRAFT,
+            ...parsed.draft,
+          });
         }
         if (Array.isArray(parsed.messages) && parsed.messages.length > 0) {
           setMessages(parsed.messages);
@@ -379,6 +447,20 @@ export function ChatBuilderHome({
     pushMessages({ role: "user", text });
 
     const lower = text.toLowerCase();
+
+    if (
+      lower === "html" ||
+      lower === "bloque html" ||
+      lower === "agregar html" ||
+      lower === "mi propio html"
+    ) {
+      setStudioMode("html");
+      pushMessages({
+        role: "assistant",
+        text: "Abrí el editor de Bloque HTML. Pega allí tu código HTML/CSS y verás el resultado en vivo.",
+      });
+      return;
+    }
 
     // Comandos globales en cualquier paso después de tener username
     if (draft.username) {
@@ -792,6 +874,8 @@ export function ChatBuilderHome({
           bio: targetDraft.bio,
           avatarUrl: targetDraft.avatarUrl,
           backgroundImageUrl: targetDraft.backgroundImageUrl,
+          customHtml: targetDraft.customHtml,
+          customHtmlPosition: targetDraft.customHtmlPosition,
           themeId: targetDraft.themeId,
           buttonStyle: targetDraft.buttonStyle,
           links: targetDraft.links.map((l, idx) => ({
@@ -838,7 +922,8 @@ export function ChatBuilderHome({
         role: "assistant",
         text: `¡Listo! Tu página ya está publicada en linnk.pro/${finalSlug}. Puedes abrirla o entrar a tu Dashboard para editarla cuando quieras.`,
       });
-      router.replace("/");
+      setStudioMode("chat");
+      router.replace("/chat");
       router.refresh();
     } catch {
       pushMessages({
@@ -968,6 +1053,8 @@ export function ChatBuilderHome({
     avatarColor: "bg-zinc-950",
     backgroundImageUrl: draft.backgroundImageUrl,
     qrImageUrl: "",
+    customHtml: draft.customHtml,
+    customHtmlPosition: draft.customHtmlPosition,
     themeId: draft.themeId,
     buttonStyle: draft.buttonStyle,
     verified: false,
@@ -984,7 +1071,15 @@ export function ChatBuilderHome({
       <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur-xs">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <Link href="/" aria-label="Inicio linnk.pro">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-950"
+              aria-label="Volver a la portada"
+            >
+              <ArrowLeft size={14} />
+              <span className="hidden sm:inline">Inicio</span>
+            </Link>
+            <Link href="/" aria-label="Inicio Linnk.Pro">
               <BrandLogo size="sm" />
             </Link>
             {draft.username && (
@@ -1036,21 +1131,38 @@ export function ChatBuilderHome({
 
       {/* Main Split Workspace */}
       <div className="mx-auto grid min-h-[calc(100vh-3.5rem)] w-full max-w-7xl flex-1 lg:grid-cols-12">
-        {/* Columna Izquierda: Chat Conversacional */}
+        {/* Columna Izquierda: Estudio (Chat o Bloque HTML) */}
         <section className="flex flex-col border-zinc-200 lg:col-span-7 lg:border-r">
-          {/* Subheader del chat con H1 semántico SEO */}
-          <div className="flex items-start justify-between gap-4 border-b border-zinc-100 px-4 py-3.5 sm:px-8">
-            <div>
-              <h1 className="text-sm font-semibold tracking-tight text-zinc-950 sm:text-[15px]">
-                Tu tarjeta digital y biografía. Todos tus enlaces en un solo
-                lugar.
-              </h1>
-              <p className="mt-0.5 text-xs text-zinc-500">
-                Crea tu Linnk.Pro desde el chat con foto, fondo, enlaces y
-                código QR.
-              </p>
+          {/* Subheader con selector de modo: Chat vs Bloque HTML */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 sm:px-8">
+            <div className="inline-flex rounded-xl border border-zinc-200 bg-zinc-100 p-1">
+              <button
+                type="button"
+                onClick={() => setStudioMode("chat")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
+                  studioMode === "chat"
+                    ? "bg-white text-zinc-950 shadow-2xs"
+                    : "text-zinc-600 hover:text-zinc-950"
+                }`}
+              >
+                <MessageSquare size={13} />
+                Diseñar por Chat
+              </button>
+              <button
+                type="button"
+                onClick={() => setStudioMode("html")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
+                  studioMode === "html"
+                    ? "bg-white text-zinc-950 shadow-2xs"
+                    : "text-zinc-600 hover:text-zinc-950"
+                }`}
+              >
+                <Code2 size={14} />
+                Bloque HTML
+              </button>
             </div>
-            {(draft.username || messages.length > 1) && (
+
+            {(draft.username || draft.customHtml || messages.length > 1) && (
               <button
                 type="button"
                 onClick={handleResetDraft}
@@ -1063,7 +1175,210 @@ export function ChatBuilderHome({
             )}
           </div>
 
-          {/* Historial de mensajes */}
+          {studioMode === "html" ? (
+            <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+              <div className="mx-auto max-w-xl space-y-5">
+                <div>
+                  <h1 className="text-base font-semibold text-zinc-950">
+                    Diseña con tu propio bloque HTML
+                  </h1>
+                  <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+                    Pega tu código HTML y CSS libremente. Puedes combinarlo con
+                    tus enlaces del chat o reemplazar toda la página con tu
+                    propio diseño.
+                  </p>
+                </div>
+
+                {/* Campo URL / Username si aún no lo definió o quiere ajustarlo */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-zinc-600">
+                    Tu dirección URL *
+                  </label>
+                  <div className="flex items-center rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 focus-within:border-zinc-950 focus-within:bg-white">
+                    <span className="select-none text-sm text-zinc-400">
+                      linnk.pro/
+                    </span>
+                    <input
+                      type="text"
+                      value={draft.username}
+                      onChange={(e) => {
+                        const clean = cleanHandleInput(e.target.value);
+                        setDraft((prev) => ({
+                          ...prev,
+                          username: clean,
+                          displayName: prev.displayName || clean,
+                        }));
+                      }}
+                      placeholder="tu-nombre"
+                      maxLength={30}
+                      className="w-full bg-transparent text-sm font-medium text-zinc-950 outline-none"
+                    />
+                    {htmlUsernameCheck === "checking" && (
+                      <Loader2
+                        size={15}
+                        className="animate-spin text-zinc-400"
+                      />
+                    )}
+                    {htmlUsernameCheck === "available" && (
+                      <CheckCircle2 size={16} className="text-zinc-950" />
+                    )}
+                    {htmlUsernameCheck === "unavailable" && (
+                      <XCircle size={16} className="text-rose-500" />
+                    )}
+                  </div>
+                  {htmlUsernameCheck === "unavailable" &&
+                    htmlUsernameReason && (
+                      <p className="mt-1 text-xs text-rose-600">
+                        {htmlUsernameReason}
+                      </p>
+                    )}
+                </div>
+
+                {/* Posición del bloque HTML */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-zinc-600">
+                    ¿Dónde mostrar tu HTML?
+                  </label>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {(
+                      [
+                        {
+                          id: "top",
+                          label: "Arriba de enlaces",
+                          desc: "Debajo de tu foto y bio.",
+                        },
+                        {
+                          id: "bottom",
+                          label: "Debajo de enlaces",
+                          desc: "Al final de tus botones.",
+                        },
+                        {
+                          id: "full",
+                          label: "Diseño 100% HTML",
+                          desc: "Solo tu código HTML completo.",
+                        },
+                      ] as const
+                    ).map((opt) => {
+                      const active = draft.customHtmlPosition === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() =>
+                            setDraft((prev) => ({
+                              ...prev,
+                              customHtmlPosition: opt.id,
+                            }))
+                          }
+                          className={`rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                            active
+                              ? "border-zinc-950 bg-zinc-950 text-white"
+                              : "border-zinc-200 bg-zinc-50 text-zinc-800 hover:bg-zinc-100"
+                          }`}
+                        >
+                          <div className="text-xs font-semibold">
+                            {opt.label}
+                          </div>
+                          <div
+                            className={`mt-0.5 text-[11px] ${
+                              active ? "text-zinc-300" : "text-zinc-500"
+                            }`}
+                          >
+                            {opt.desc}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Plantillas rápidas */}
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span className="text-xs font-medium text-zinc-600">
+                      Ejemplos rápidos
+                    </span>
+                    {draft.customHtml.trim() && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraft((prev) => ({ ...prev, customHtml: "" }))
+                        }
+                        className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-rose-600 cursor-pointer"
+                      >
+                        <Trash2 size={12} />
+                        Limpiar
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {HTML_STARTER_SNIPPETS.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            customHtml: s.code,
+                            customHtmlPosition: s.position,
+                          }))
+                        }
+                        className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-zinc-950 hover:text-zinc-950 cursor-pointer"
+                      >
+                        + {s.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Editor HTML */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-zinc-600">
+                    Código HTML / CSS
+                  </label>
+                  <textarea
+                    rows={13}
+                    value={draft.customHtml}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        customHtml: e.target.value,
+                      }))
+                    }
+                    spellCheck={false}
+                    placeholder={`<!-- Pega aquí tu propio HTML y CSS -->\n<div style="padding:20px;border:1px solid #09090b;border-radius:16px;">\n  <h2>Mi diseño personalizado</h2>\n</div>`}
+                    className="w-full rounded-xl border border-zinc-300 bg-zinc-950 p-4 font-mono text-xs leading-relaxed text-zinc-100 outline-none focus:border-zinc-950"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setStudioMode("chat")}
+                    className="rounded-xl border border-zinc-200 px-4 py-2.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 cursor-pointer"
+                  >
+                    ← Volver al Chat
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={
+                      !draft.username ||
+                      htmlUsernameCheck === "unavailable" ||
+                      publishing
+                    }
+                    onClick={handleRequestPublish}
+                    className="inline-flex items-center gap-2 rounded-xl bg-zinc-950 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-40 cursor-pointer"
+                  >
+                    Publicar mi Linnk.Pro
+                    <ArrowUpRight size={14} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Historial de mensajes */}
           <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
             <div className="mx-auto max-w-xl space-y-5">
               {messages.map((msg) => {
@@ -1334,10 +1649,19 @@ export function ChatBuilderHome({
                     >
                       <ImageIcon size={18} />
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setStudioMode("html")}
+                      className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 cursor-pointer"
+                      title="Agregar o editar bloque HTML propio"
+                    >
+                      <Code2 size={18} />
+                    </button>
                   </div>
                 )}
 
                 <textarea
+                  ref={chatInputRef}
                   rows={1}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
@@ -1374,6 +1698,8 @@ export function ChatBuilderHome({
               </form>
             </div>
           </div>
+          </>
+          )}
         </section>
 
         {/* Columna Derecha: Vista Previa en Vivo Minimalista */}

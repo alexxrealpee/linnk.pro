@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   BarChart3,
   Check,
+  Code2,
   Copy,
   ExternalLink,
   Link2,
@@ -19,11 +20,12 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { ProfileView } from "@/components/ProfileView";
 import { AnalyticsTab } from "@/components/dashboard/AnalyticsTab";
 import { AppearanceTab } from "@/components/dashboard/AppearanceTab";
+import { HtmlTab } from "@/components/dashboard/HtmlTab";
 import { LinksTab } from "@/components/dashboard/LinksTab";
 import { ShareTab } from "@/components/dashboard/ShareTab";
 import type { DashboardProfile } from "@/types";
 
-type TabId = "links" | "appearance" | "analytics" | "share";
+type TabId = "links" | "appearance" | "html" | "analytics" | "share";
 
 export function DashboardClient({
   initialProfile,
@@ -89,6 +91,7 @@ export function DashboardClient({
   const tabs: { id: TabId; label: string; icon: typeof Link2 }[] = [
     { id: "links", label: "Enlaces", icon: Link2 },
     { id: "appearance", label: "Apariencia", icon: Palette },
+    { id: "html", label: "Bloque HTML", icon: Code2 },
     { id: "analytics", label: "Analíticas", icon: BarChart3 },
     { id: "share", label: "Compartir & QR", icon: QrCode },
   ];
@@ -196,6 +199,16 @@ export function DashboardClient({
             <AppearanceTab
               profile={profile}
               previewProfile={previewProfile}
+              onProfileChange={setProfile}
+              onPreviewPatch={handlePreviewPatch}
+              onClearPreviewKeys={handleClearPreviewKeys}
+              onNotify={notify}
+            />
+          )}
+
+          {activeTab === "html" && (
+            <HtmlTab
+              profile={profile}
               onProfileChange={setProfile}
               onPreviewPatch={handlePreviewPatch}
               onClearPreviewKeys={handleClearPreviewKeys}

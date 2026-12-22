@@ -21,6 +21,8 @@ export function createSeedData(): SeedData {
     avatarColor: "bg-zinc-950",
     backgroundImageUrl: "",
     qrImageUrl: "",
+    customHtml: "",
+    customHtmlPosition: "top",
     themeId: "minimal",
     buttonStyle: "rounded",
     verified: true,
