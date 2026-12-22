@@ -166,8 +166,10 @@ export async function GET(request: Request) {
     await db.isUsernameAvailable("__linnk_connection_test__");
     return NextResponse.json({
       ok: true,
+      apiVersion: "1.1.1",
+      supportsBackgroundAndQr: true,
       storage: getActiveStorageMode(),
-      message: "Conexión exitosa con linnk.pro.",
+      message: "Conexión exitosa con linnk.pro (soporte Fondo + QR activo).",
     });
   } catch (err) {
     console.error("[import GET] DB check failed:", err);

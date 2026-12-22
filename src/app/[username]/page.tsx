@@ -9,6 +9,7 @@ import { getPublicProfileByUsername } from "@/lib/profile";
 import { isValidUsername, normalizeUsername } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 interface PublicProfilePageProps {
   params: Promise<{ username: string }>;

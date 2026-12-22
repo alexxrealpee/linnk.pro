@@ -220,6 +220,11 @@ class Linnk_Pro_Extractor {
 			}
 		}
 
+		// 2b. Si aún no se encontró fondo en JSON, revisar el CSS compilado de Elementor (post-{ID}.css)
+		if ( empty( $ctx['bg_attachment_id'] ) && empty( $ctx['bg_url'] ) ) {
+			self::extract_background_from_elementor_css( $post->ID, $ctx );
+		}
+
 		// 3. Complementar / fallback con post_content HTML
 		if ( ! empty( $post->post_content ) ) {
 			self::extract_from_html( $post->post_content, $ctx );
@@ -305,6 +310,7 @@ class Linnk_Pro_Extractor {
 			}
 
 			if ( 'widget' === $el_type && '' !== $widget_type ) {
+				self::extract_background_from_settings( $settings, $ctx, $depth + 4 );
 				self::process_elementor_widget( $widget_type, $settings, $ctx );
 			}
 
@@ -322,6 +328,9 @@ class Linnk_Pro_Extractor {
 			'background_overlay_image',
 			'background_overlay_image_mobile',
 			'background_hover_image',
+			'_background_image',
+			'_background_image_mobile',
+			'_background_image_tablet',
 		);
 
 		foreach ( $keys as $key ) {
@@ -339,6 +348,37 @@ class Linnk_Pro_Extractor {
 				$att_id = ! empty( $first['id'] ) ? intval( $first['id'] ) : 0;
 				$url    = ! empty( $first['url'] ) ? trim( (string) $first['url'] ) : '';
 				self::maybe_set_background( $ctx, $att_id, $url, $priority + 1 );
+			}
+		}
+	}
+
+	private static function extract_background_from_elementor_css( $post_id, array &$ctx ) {
+		$uploads  = wp_upload_dir();
+		$css_path = trailingslashit( $uploads['basedir'] ) . 'elementor/css/post-' . intval( $post_id ) . '.css';
+		$css      = '';
+
+		if ( file_exists( $css_path ) && is_readable( $css_path ) ) {
+			$css = (string) file_get_contents( $css_path );
+		} else {
+			$meta_css = get_post_meta( $post_id, '_elementor_css', true );
+			if ( is_array( $meta_css ) && ! empty( $meta_css['css'] ) ) {
+				$css = (string) $meta_css['css'];
+			}
+		}
+
+		if ( '' === $css ) {
+			return;
+		}
+
+		if ( preg_match_all( '/background(?:-image)?\s*:[^;}]*url\(\s*[\'"]?([^\'"\)]+)[\'"]?\s*\)/i', $css, $matches ) ) {
+			foreach ( $matches[1] as $bg_src ) {
+				$bg_src = trim( html_entity_decode( $bg_src, ENT_QUOTES, 'UTF-8' ) );
+				if ( '' !== $bg_src && 0 !== stripos( $bg_src, 'data:' ) ) {
+					self::maybe_set_background( $ctx, 0, $bg_src, 4 );
+					if ( ! empty( $ctx['bg_url'] ) ) {
+						break;
+					}
+				}
 			}
 		}
 	}
@@ -1106,7 +1146,7 @@ class Linnk_Pro_Extractor {
 						return 'data:image/jpeg;base64,' . base64_encode( $bytes );
 					}
 				} elseif ( 'background' === $kind && function_exists( 'imagejpeg' ) ) {
-					$max_dim = 1080;
+					$max_dim = 900;
 					$scale   = min( 1, $max_dim / max( 1, max( $w, $h ) ) );
 					$nw      = max( 1, (int) round( $w * $scale ) );
 					$nh      = max( 1, (int) round( $h * $scale ) );
@@ -1116,7 +1156,7 @@ class Linnk_Pro_Extractor {
 					imagecopyresampled( $dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h );
 
 					ob_start();
-					imagejpeg( $dst, null, 78 );
+					imagejpeg( $dst, null, 74 );
 					$bytes = ob_get_clean();
 					imagedestroy( $src );
 					imagedestroy( $dst );

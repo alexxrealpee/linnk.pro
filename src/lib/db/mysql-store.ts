@@ -72,7 +72,7 @@ interface ViewsRow extends RowDataPacket {
 }
 
 interface ColumnNameRow extends RowDataPacket {
-  COLUMN_NAME: string;
+  col_name: string;
 }
 
 const globalForMysql = globalThis as typeof globalThis & {
@@ -281,22 +281,27 @@ async function initializeSchema(pool: Pool): Promise<void> {
 
   // Migración segura de columnas nuevas en instalaciones existentes de MySQL/MariaDB
   const [colRows] = await pool.query<ColumnNameRow[]>(
-    `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+    `SELECT COLUMN_NAME AS col_name FROM INFORMATION_SCHEMA.COLUMNS
      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users'`
   );
   const existingCols = new Set(
-    colRows.map((c) => String(c.COLUMN_NAME).toLowerCase())
+    colRows
+      .map((c) => String(c.col_name || "").toLowerCase())
+      .filter(Boolean)
   );
-  if (!existingCols.has("background_image_url")) {
-    await pool.query(
-      "ALTER TABLE users ADD COLUMN background_image_url MEDIUMTEXT NULL"
-    );
-  }
-  if (!existingCols.has("qr_image_url")) {
-    await pool.query(
-      "ALTER TABLE users ADD COLUMN qr_image_url MEDIUMTEXT NULL"
-    );
-  }
+  const addColumnIfMissing = async (colName: string, definition: string) => {
+    if (existingCols.has(colName)) return;
+    try {
+      await pool.query(`ALTER TABLE users ADD COLUMN ${colName} ${definition}`);
+    } catch (err) {
+      const e = err as { code?: string; errno?: number };
+      if (e.code !== "ER_DUP_FIELDNAME" && e.errno !== 1060) {
+        throw err;
+      }
+    }
+  };
+  await addColumnIfMissing("background_image_url", "MEDIUMTEXT NULL");
+  await addColumnIfMissing("qr_image_url", "MEDIUMTEXT NULL");
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS links (

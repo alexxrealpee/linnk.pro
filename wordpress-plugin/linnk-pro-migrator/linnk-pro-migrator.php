@@ -2,7 +2,7 @@
 /**
  * Plugin Name: linnk.pro Migrator (Elementor -> linnk.pro)
  * Description: Migra páginas de perfiles creadas en WordPress / Elementor / UAE (con fotos embebidas, bios, redes sociales y enlaces) hacia la nueva plataforma linnk.pro.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Author: linnk.pro
  * Requires at least: 5.8
  * Requires PHP: 7.4
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LINNK_MIGRATOR_VERSION', '1.1.0' );
+define( 'LINNK_MIGRATOR_VERSION', '1.1.1' );
 define( 'LINNK_MIGRATOR_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LINNK_MIGRATOR_URL', plugin_dir_url( __FILE__ ) );
 
@@ -80,7 +80,7 @@ class Linnk_Pro_Migrator_Plugin {
 			'default_theme'   => 'minimal',
 			'button_style'    => 'rounded',
 			'import_mode'     => 'skip',
-			'batch_size'      => 5,
+			'batch_size'      => 2,
 			'embed_images'    => 1,
 			'feature_first'   => 1,
 			'auto_theme_dark' => 1,
@@ -243,7 +243,7 @@ class Linnk_Pro_Migrator_Plugin {
 						<div class="linnk-field">
 							<label for="lm-batch-size">Perfiles por lote</label>
 							<select id="lm-batch-size">
-								<?php foreach ( array( 3, 5, 8, 10 ) as $n ) : ?>
+								<?php foreach ( array( 1, 2, 3, 5 ) as $n ) : ?>
 									<option value="<?php echo esc_attr( $n ); ?>" <?php selected( (int) $settings['batch_size'], $n ); ?>>
 										<?php echo esc_html( $n ); ?> páginas por solicitud
 									</option>
@@ -443,9 +443,16 @@ class Linnk_Pro_Migrator_Plugin {
 		}
 
 		$storage = isset( $body['storage'] ) ? strtoupper( $body['storage'] ) : 'OK';
+		if ( empty( $body['supportsBackgroundAndQr'] ) ) {
+			wp_send_json_error(
+				array(
+					'message' => 'Conectado a ' . $storage . ', PERO Hostinger aún tiene desplegada una versión antigua de linnk.pro (sin soporte de Fondo y QR). Haz clic en Implementar / Redeploy en Hostinger y vuelve a probar.',
+				)
+			);
+		}
 		wp_send_json_success(
 			array(
-				'message' => 'Conexión exitosa (Base de datos activa: ' . $storage . ').',
+				'message' => 'Conexión exitosa (Base de datos: ' . $storage . ' · Fondo y QR activos).',
 				'storage' => $storage,
 			)
 		);
