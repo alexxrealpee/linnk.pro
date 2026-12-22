@@ -215,11 +215,11 @@ export function ProfileView({
       return <CustomHtmlBlock html={profile.customHtml} mode="public" />;
     }
     return (
-      <div className="m-0 flex h-[582px] w-full flex-col p-0">
+      <div className="m-0 flex h-full min-h-[500px] w-full flex-col p-0 sm:h-[582px]">
         {hasCustomHtml ? (
           <CustomHtmlBlock html={profile.customHtml} mode="preview" />
         ) : (
-          <div className="flex h-[582px] w-full flex-1 flex-col items-center justify-center bg-zinc-50 px-6 text-center text-zinc-400">
+          <div className="flex h-full min-h-[500px] w-full flex-1 flex-col items-center justify-center bg-zinc-50 px-6 text-center text-zinc-400">
             <code className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 font-mono text-[11px] text-zinc-700">
               &lt;div&gt; ... &lt;/div&gt;
             </code>

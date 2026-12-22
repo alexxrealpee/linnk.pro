@@ -197,7 +197,7 @@ export function HtmlTab({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60 cursor-pointer"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-3 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-60 sm:w-auto sm:py-2.5 cursor-pointer"
           >
             {saving ? (
               <Loader2 size={14} className="animate-spin" />

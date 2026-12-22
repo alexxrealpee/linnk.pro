@@ -401,7 +401,7 @@ export function AppearanceTab({
                   onPreviewPatch({ username: val });
                 }}
                 maxLength={30}
-                className="w-full bg-transparent text-sm font-semibold text-slate-900 outline-none"
+                className="w-full bg-transparent text-base font-semibold text-slate-900 outline-none sm:text-sm"
               />
             </div>
           </div>
@@ -418,7 +418,7 @@ export function AppearanceTab({
                 setDisplayName(e.target.value);
                 onPreviewPatch({ displayName: e.target.value });
               }}
-              className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-950"
+              className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-base outline-none focus:border-zinc-950 sm:text-sm"
             />
           </div>
 
@@ -440,7 +440,7 @@ export function AppearanceTab({
                 onPreviewPatch({ bio: e.target.value });
               }}
               placeholder="Cuéntale al mundo quién eres o qué ofreces..."
-              className="w-full resize-none rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-950"
+              className="w-full resize-none rounded-xl border border-zinc-200 px-3.5 py-2.5 text-base outline-none focus:border-zinc-950 sm:text-sm"
             />
           </div>
 
@@ -448,7 +448,7 @@ export function AppearanceTab({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60 cursor-pointer"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-3 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-60 sm:w-auto sm:py-2.5 cursor-pointer"
             >
               {saving ? (
                 <Loader2 size={14} className="animate-spin" />
@@ -706,7 +706,7 @@ export function AppearanceTab({
                   }))
                 }
                 placeholder={platform.placeholder}
-                className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs outline-none focus:border-zinc-950"
+                className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 text-base outline-none focus:border-zinc-950 sm:py-2 sm:text-xs"
               />
             </div>
           ))}
@@ -716,7 +716,7 @@ export function AppearanceTab({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60 cursor-pointer"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-3 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-60 sm:w-auto sm:py-2.5 cursor-pointer"
           >
             {saving ? (
               <Loader2 size={14} className="animate-spin" />

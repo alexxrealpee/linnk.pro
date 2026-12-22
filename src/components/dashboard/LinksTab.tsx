@@ -258,7 +258,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Ej. Mi tienda online"
-                className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-950"
+                className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-base outline-none focus:border-zinc-950 sm:text-sm"
               />
             </div>
 
@@ -272,7 +272,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="https://mitienda.com"
-                className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-950"
+                className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-base outline-none focus:border-zinc-950 sm:text-sm"
               />
             </div>
 
@@ -286,7 +286,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                 value={subtitle}
                 onChange={(e) => setSubtitle(e.target.value)}
                 placeholder="Breve descripción debajo del título"
-                className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-950"
+                className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-base outline-none focus:border-zinc-950 sm:text-sm"
               />
             </div>
 
@@ -333,14 +333,14 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
               <button
                 type="button"
                 onClick={() => setShowAddForm(false)}
-                className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                className="flex-1 rounded-xl border border-zinc-200 px-4 py-2.5 text-xs font-semibold text-zinc-600 hover:bg-zinc-100 sm:flex-none cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={creating}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-2 text-xs font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60 cursor-pointer"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-60 sm:flex-none cursor-pointer"
               >
                 {creating && <Loader2 size={14} className="animate-spin" />}
                 Guardar enlace
@@ -385,7 +385,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                           maxLength={80}
                           value={editTitle}
                           onChange={(e) => setEditTitle(e.target.value)}
-                          className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-zinc-950"
+                          className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-base outline-none focus:border-zinc-950 sm:text-sm"
                         />
                       </div>
                       <div>
@@ -397,7 +397,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                           maxLength={500}
                           value={editUrl}
                           onChange={(e) => setEditUrl(e.target.value)}
-                          className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-zinc-950"
+                          className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-base outline-none focus:border-zinc-950 sm:text-sm"
                         />
                       </div>
                     </div>
@@ -411,7 +411,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                         maxLength={120}
                         value={editSubtitle}
                         onChange={(e) => setEditSubtitle(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-violet-500"
+                        className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-base outline-none focus:border-zinc-950 sm:text-sm"
                       />
                     </div>
 
@@ -479,12 +479,12 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                 ) : (
                   <div className="flex items-start gap-3">
                     {/* Controles de orden */}
-                    <div className="flex flex-col gap-0.5 pt-0.5">
+                    <div className="flex flex-col gap-1 pt-0.5">
                       <button
                         type="button"
                         disabled={index === 0}
                         onClick={() => handleMove(index, -1)}
-                        className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-25 cursor-pointer"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-100 bg-zinc-50 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-25 sm:h-7 sm:w-7 sm:border-0 sm:bg-transparent cursor-pointer"
                         aria-label="Subir enlace"
                       >
                         <ArrowUp size={14} />
@@ -493,7 +493,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                         type="button"
                         disabled={index === links.length - 1}
                         onClick={() => handleMove(index, 1)}
-                        className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-25 cursor-pointer"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-100 bg-zinc-50 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-25 sm:h-7 sm:w-7 sm:border-0 sm:bg-transparent cursor-pointer"
                         aria-label="Bajar enlace"
                       >
                         <ArrowDown size={14} />
@@ -578,7 +578,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                             <button
                               type="button"
                               onClick={() => startEditing(link)}
-                              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                              className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 cursor-pointer"
                               title="Editar enlace"
                             >
                               <Pencil size={15} />
@@ -586,7 +586,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(link.id)}
-                              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                              className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
                               title="Eliminar enlace"
                             >
                               <Trash2 size={15} />

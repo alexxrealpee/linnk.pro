@@ -178,7 +178,7 @@ export function CustomHtmlBlock({
         srcDoc={previewSrcDoc}
         sandbox="allow-scripts"
         scrolling="yes"
-        className="m-0 block h-[582px] w-full border-0 bg-transparent p-0"
+        className="m-0 block h-full min-h-[500px] w-full border-0 bg-transparent p-0 sm:h-[582px]"
       />
     );
   }
