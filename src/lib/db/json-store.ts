@@ -142,6 +142,7 @@ export class JsonLinnkRepository implements LinnkRepository {
         qrImageUrl: "",
         customHtml: "",
         customHtmlPosition: "top",
+        profileLayout: "minimal",
         themeId: "minimal",
         buttonStyle: "rounded",
         verified: false,
@@ -227,6 +228,10 @@ export class JsonLinnkRepository implements LinnkRepository {
           input.customHtmlPosition !== undefined
             ? input.customHtmlPosition
             : (current.customHtmlPosition ?? "top"),
+        profileLayout:
+          input.profileLayout !== undefined
+            ? input.profileLayout
+            : (current.profileLayout ?? "minimal"),
         themeId: input.themeId ?? current.themeId,
         buttonStyle: input.buttonStyle ?? current.buttonStyle,
         socials: input.socials !== undefined ? input.socials : current.socials,
@@ -417,6 +422,8 @@ export class JsonLinnkRepository implements LinnkRepository {
               : (existing.customHtml ?? ""),
           customHtmlPosition:
             input.customHtmlPosition ?? existing.customHtmlPosition ?? "top",
+          profileLayout:
+            input.profileLayout ?? existing.profileLayout ?? "showcase",
           themeId: input.themeId,
           buttonStyle: input.buttonStyle,
           socials: input.socials,
@@ -471,6 +478,7 @@ export class JsonLinnkRepository implements LinnkRepository {
         qrImageUrl: input.qrImageUrl,
         customHtml: input.customHtml ?? "",
         customHtmlPosition: input.customHtmlPosition ?? "top",
+        profileLayout: input.profileLayout ?? "showcase",
         themeId: input.themeId,
         buttonStyle: input.buttonStyle,
         verified: false,

@@ -159,6 +159,7 @@ export async function POST(request: Request) {
       avatarColor: "bg-zinc-950",
       backgroundImageUrl: "",
       qrImageUrl: "",
+      profileLayout: "minimal",
       themeId: "minimal",
       buttonStyle: "rounded",
       socials: [],

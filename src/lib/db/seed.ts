@@ -23,6 +23,7 @@ export function createSeedData(): SeedData {
     qrImageUrl: "",
     customHtml: "",
     customHtmlPosition: "top",
+    profileLayout: "minimal",
     themeId: "minimal",
     buttonStyle: "rounded",
     verified: true,

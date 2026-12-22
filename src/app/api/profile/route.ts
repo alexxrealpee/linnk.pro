@@ -76,6 +76,7 @@ export async function PATCH(request: Request) {
       qrImageUrl: data.qrImageUrl,
       customHtml: data.customHtml,
       customHtmlPosition: data.customHtmlPosition,
+      profileLayout: data.profileLayout,
       themeId: data.themeId,
       buttonStyle: data.buttonStyle,
       socials: cleanSocials,

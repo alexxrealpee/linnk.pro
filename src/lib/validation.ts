@@ -210,6 +210,7 @@ export const updateProfileSchema = z.object({
     .optional(),
   customHtml: z.string().max(250000, "El bloque HTML supera el límite permitido.").optional(),
   customHtmlPosition: z.enum(["top", "bottom", "full"]).optional(),
+  profileLayout: z.enum(["minimal", "showcase"]).optional(),
   avatarColor: z
     .string()
     .trim()

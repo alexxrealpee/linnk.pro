@@ -262,6 +262,7 @@ export async function POST(request: Request) {
         qrImageUrl,
         customHtml: data.customHtml,
         customHtmlPosition: data.customHtmlPosition as CustomHtmlPosition,
+        profileLayout: "minimal",
         themeId: data.themeId as ThemeId,
         buttonStyle: data.buttonStyle as ButtonStyle,
         socials,

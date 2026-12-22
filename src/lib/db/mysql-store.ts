@@ -9,6 +9,7 @@ import type {
   ButtonStyle,
   CustomHtmlPosition,
   LinkRecord,
+  ProfileLayout,
   SocialLink,
   ThemeId,
   UserRecord,
@@ -39,6 +40,7 @@ interface UserRow extends RowDataPacket {
   qr_image_url: string | null;
   custom_html: string | null;
   custom_html_position: string | null;
+  profile_layout: string | null;
   theme_id: ThemeId;
   button_style: ButtonStyle;
   verified: number;
@@ -227,6 +229,10 @@ function mapUserRow(row: UserRow): UserRecord {
       row.custom_html_position === "full"
         ? (row.custom_html_position as CustomHtmlPosition)
         : "top",
+    profileLayout:
+      row.profile_layout === "showcase"
+        ? ("showcase" as ProfileLayout)
+        : "minimal",
     themeId: row.theme_id,
     buttonStyle: row.button_style,
     verified: Boolean(row.verified),
@@ -284,6 +290,7 @@ async function initializeSchema(pool: Pool): Promise<void> {
       qr_image_url MEDIUMTEXT NULL,
       custom_html MEDIUMTEXT NULL,
       custom_html_position VARCHAR(16) NULL,
+      profile_layout VARCHAR(24) NULL,
       theme_id VARCHAR(32) NOT NULL DEFAULT 'minimal',
       button_style VARCHAR(32) NOT NULL DEFAULT 'rounded',
       verified TINYINT(1) NOT NULL DEFAULT 0,
@@ -321,6 +328,7 @@ async function initializeSchema(pool: Pool): Promise<void> {
   await addColumnIfMissing("qr_image_url", "MEDIUMTEXT NULL");
   await addColumnIfMissing("custom_html", "MEDIUMTEXT NULL");
   await addColumnIfMissing("custom_html_position", "VARCHAR(16) NULL");
+  await addColumnIfMissing("profile_layout", "VARCHAR(24) NULL");
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS links (
@@ -371,6 +379,35 @@ async function initializeSchema(pool: Pool): Promise<void> {
       await conn.execute(
         "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)",
         [releaseMigrationId, new Date().toISOString()]
+      );
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+  }
+
+  // Migración única para activar el diseño de referencia ('showcase') en todos los perfiles migrados anteriormente
+  const showcaseMigrationId = "20261222_migrated_profiles_showcase_layout";
+  const [showcaseMigRows] = await pool.execute<CountRow[]>(
+    "SELECT COUNT(*) AS count FROM schema_migrations WHERE id = ?",
+    [showcaseMigrationId]
+  );
+  if (Number(showcaseMigRows[0]?.count ?? 0) === 0) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await conn.execute(
+        `UPDATE users
+         SET profile_layout = 'showcase'
+         WHERE id <> 'usr_demo_linnkpro'
+           AND (profile_layout IS NULL OR profile_layout = '')`
+      );
+      await conn.execute(
+        "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)",
+        [showcaseMigrationId, new Date().toISOString()]
       );
       await conn.commit();
     } catch (err) {
@@ -533,6 +570,7 @@ export class MysqlLinnkRepository implements LinnkRepository {
       qrImageUrl: "",
       customHtml: "",
       customHtmlPosition: "top",
+      profileLayout: "minimal",
       themeId: "minimal",
       buttonStyle: "rounded",
       verified: false,
@@ -667,6 +705,10 @@ export class MysqlLinnkRepository implements LinnkRepository {
         input.customHtmlPosition !== undefined
           ? input.customHtmlPosition
           : current.customHtmlPosition,
+      profileLayout:
+        input.profileLayout !== undefined
+          ? input.profileLayout
+          : current.profileLayout,
       themeId: input.themeId ?? current.themeId,
       buttonStyle: input.buttonStyle ?? current.buttonStyle,
       socials: input.socials !== undefined ? input.socials : current.socials,
@@ -685,6 +727,7 @@ export class MysqlLinnkRepository implements LinnkRepository {
           qr_image_url = ?,
           custom_html = ?,
           custom_html_position = ?,
+          profile_layout = ?,
           theme_id = ?,
           button_style = ?,
           socials_json = ?,
@@ -700,6 +743,7 @@ export class MysqlLinnkRepository implements LinnkRepository {
           updated.qrImageUrl,
           updated.customHtml,
           updated.customHtmlPosition,
+          updated.profileLayout,
           updated.themeId,
           updated.buttonStyle,
           JSON.stringify(updated.socials),
@@ -1010,6 +1054,8 @@ export class MysqlLinnkRepository implements LinnkRepository {
               : (existing.customHtml ?? ""),
           customHtmlPosition:
             input.customHtmlPosition ?? existing.customHtmlPosition ?? "top",
+          profileLayout:
+            input.profileLayout ?? existing.profileLayout ?? "showcase",
           themeId: input.themeId,
           buttonStyle: input.buttonStyle,
           socials: input.socials,
@@ -1026,6 +1072,7 @@ export class MysqlLinnkRepository implements LinnkRepository {
             qr_image_url = ?,
             custom_html = ?,
             custom_html_position = ?,
+            profile_layout = ?,
             theme_id = ?,
             button_style = ?,
             socials_json = ?,
@@ -1040,6 +1087,7 @@ export class MysqlLinnkRepository implements LinnkRepository {
             updated.qrImageUrl,
             updated.customHtml,
             updated.customHtmlPosition,
+            updated.profileLayout,
             updated.themeId,
             updated.buttonStyle,
             JSON.stringify(updated.socials),
@@ -1112,6 +1160,7 @@ export class MysqlLinnkRepository implements LinnkRepository {
         qrImageUrl: input.qrImageUrl,
         customHtml: input.customHtml ?? "",
         customHtmlPosition: input.customHtmlPosition ?? "top",
+        profileLayout: input.profileLayout ?? "showcase",
         themeId: input.themeId,
         buttonStyle: input.buttonStyle,
         verified: false,
@@ -1125,10 +1174,10 @@ export class MysqlLinnkRepository implements LinnkRepository {
         `INSERT INTO users (
           id, email, password_hash, username, display_name, bio,
           avatar_url, avatar_color, background_image_url, qr_image_url,
-          custom_html, custom_html_position,
+          custom_html, custom_html_position, profile_layout,
           theme_id, button_style, verified,
           socials_json, profile_views, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           user.id,
           user.email,
@@ -1142,6 +1191,7 @@ export class MysqlLinnkRepository implements LinnkRepository {
           user.qrImageUrl,
           user.customHtml,
           user.customHtmlPosition,
+          user.profileLayout,
           user.themeId,
           user.buttonStyle,
           0,

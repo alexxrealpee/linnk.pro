@@ -1055,6 +1055,7 @@ export function ChatBuilderHome({
     qrImageUrl: "",
     customHtml: draft.customHtml,
     customHtmlPosition: draft.customHtmlPosition,
+    profileLayout: "minimal",
     themeId: draft.themeId,
     buttonStyle: draft.buttonStyle,
     verified: false,

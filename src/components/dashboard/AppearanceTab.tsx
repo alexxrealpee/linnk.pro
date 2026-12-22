@@ -14,6 +14,7 @@ import {
 import type {
   ButtonStyle,
   DashboardProfile,
+  ProfileLayout,
   SocialPlatform,
   ThemeId,
 } from "@/types";
@@ -69,6 +70,7 @@ export function AppearanceTab({
       avatarColor: string;
       backgroundImageUrl: string;
       qrImageUrl: string;
+      profileLayout: ProfileLayout;
       themeId: ThemeId;
       buttonStyle: ButtonStyle;
       socials: { platform: SocialPlatform; url: string }[];
@@ -459,8 +461,66 @@ export function AppearanceTab({
         </div>
       </form>
 
-      {/* Selector de temas */}
+      {/* Selector de temas y diseño de plantilla */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-5 border-b border-zinc-100 pb-5">
+          <h3 className="text-sm font-bold text-zinc-950">Diseño del perfil</h3>
+          <p className="mt-0.5 text-xs text-zinc-500">
+            Elige entre el diseño minimalista o el diseño cristal clásico con
+            botones translúcidos y QR en rombo.
+          </p>
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+            {(
+              [
+                {
+                  id: "minimal",
+                  label: "Minimalista (B&N)",
+                  desc: "Limpio, editorial y sin efectos translúcidos.",
+                },
+                {
+                  id: "showcase",
+                  label: "Cristal Clásico",
+                  desc: "Píldoras translúcidas, barra social, estrellas y QR en rombo.",
+                },
+              ] as const
+            ).map((layout) => {
+              const active =
+                (previewProfile.profileLayout || "minimal") === layout.id;
+              return (
+                <button
+                  key={layout.id}
+                  type="button"
+                  onClick={async () => {
+                    onPreviewPatch({ profileLayout: layout.id });
+                    const ok = await savePatch(
+                      { profileLayout: layout.id },
+                      `Diseño: ${layout.label}`,
+                      ["profileLayout"]
+                    );
+                    if (!ok) {
+                      onClearPreviewKeys(["profileLayout"]);
+                    }
+                  }}
+                  className={`rounded-xl border p-3 text-left transition cursor-pointer ${
+                    active
+                      ? "border-zinc-950 bg-zinc-950 text-white"
+                      : "border-zinc-200 bg-zinc-50 text-zinc-800 hover:bg-zinc-100"
+                  }`}
+                >
+                  <div className="text-xs font-semibold">{layout.label}</div>
+                  <div
+                    className={`mt-0.5 text-[11px] ${
+                      active ? "text-zinc-300" : "text-zinc-500"
+                    }`}
+                  >
+                    {layout.desc}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <h3 className="text-sm font-bold text-slate-900">Tema visual</h3>
         <p className="mt-0.5 text-xs text-slate-500">
           Elige una paleta profesional con vista previa instantánea.
