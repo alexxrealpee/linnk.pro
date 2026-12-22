@@ -11,6 +11,7 @@ import {
   Share2,
   X,
 } from "lucide-react";
+import { BrandMark } from "@/components/BrandLogo";
 import { SocialIcon } from "@/components/SocialIcon";
 import {
   getButtonClasses,
@@ -335,15 +336,19 @@ export function ProfileView({ profile, mode = "public" }: ProfileViewProps) {
         {/* Footer */}
         <div className="mt-auto pt-10 text-center">
           {isPreview ? (
-            <span className={`text-[11px] font-medium ${footerTextClass}`}>
-              Hecho con linnk.pro
+            <span
+              className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${footerTextClass}`}
+            >
+              <BrandMark size={12} />
+              Linnk.Pro
             </span>
           ) : (
             <Link
-              href="/register"
+              href="/"
               className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition hover:opacity-100 ${headerBadgeBg} ${headerBadgeText}`}
             >
-              Crea tu propia URL en <strong>linnk.pro</strong>
+              <BrandMark size={13} />
+              Crea tu página en <strong>Linnk.Pro</strong>
             </Link>
           )}
         </div>

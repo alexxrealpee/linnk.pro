@@ -16,7 +16,7 @@ import {
   UserCircle2,
   X,
 } from "lucide-react";
-import { BrandLogo } from "@/components/BrandLogo";
+import { BrandLogo, BrandMark } from "@/components/BrandLogo";
 import { GoogleIcon } from "@/components/GoogleIcon";
 import { ProfileView } from "@/components/ProfileView";
 import type {
@@ -1042,10 +1042,17 @@ export function ChatBuilderHome({
                 return (
                   <div
                     key={msg.id}
-                    className={`flex ${isUser ? "justify-end" : "justify-start"}`}
+                    className={`flex items-start gap-3 ${
+                      isUser ? "justify-end" : "justify-start"
+                    }`}
                   >
+                    {!isUser && (
+                      <span className="mt-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-950">
+                        <BrandMark size={15} />
+                      </span>
+                    )}
                     <div
-                      className={`max-w-[86%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                      className={`max-w-[84%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                         isUser
                           ? "bg-zinc-950 text-white"
                           : "border border-zinc-200 bg-zinc-50 text-zinc-900"

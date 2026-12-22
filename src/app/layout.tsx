@@ -10,11 +10,11 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "linnk.pro — Todos tus enlaces en una sola URL",
-    template: "%s | linnk.pro",
+    default: "Linnk.Pro — Todos tus enlaces en una sola URL",
+    template: "%s | Linnk.Pro",
   },
   description:
-    "Crea tu página personal con todos tus enlaces, redes sociales, temas visuales, analíticas y código QR en segundos.",
+    "Crea tu página personal en Linnk.Pro con foto de perfil, fondo, enlaces y código QR en segundos.",
 };
 
 export default function RootLayout({
