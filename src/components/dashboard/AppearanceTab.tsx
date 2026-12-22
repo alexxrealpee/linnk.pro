@@ -1,0 +1,517 @@
+"use client";
+
+import { useState } from "react";
+import { Check, Loader2, Save, Trash2, Upload } from "lucide-react";
+import { SocialIcon } from "@/components/SocialIcon";
+import {
+  AVATAR_GRADIENTS,
+  BUTTON_STYLES,
+  SOCIAL_PLATFORMS,
+  THEME_LIST,
+} from "@/lib/themes";
+import type {
+  ButtonStyle,
+  DashboardProfile,
+  SocialPlatform,
+  ThemeId,
+} from "@/types";
+
+interface AppearanceTabProps {
+  profile: DashboardProfile;
+  previewProfile: DashboardProfile;
+  onProfileChange: (profile: DashboardProfile) => void;
+  onPreviewPatch: (patch: Partial<DashboardProfile>) => void;
+  onClearPreviewKeys: (keys: (keyof DashboardProfile)[]) => void;
+  onNotify: (msg: string) => void;
+}
+
+export function AppearanceTab({
+  profile,
+  previewProfile,
+  onProfileChange,
+  onPreviewPatch,
+  onClearPreviewKeys,
+  onNotify,
+}: AppearanceTabProps) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [username, setUsername] = useState(profile.username);
+  const [displayName, setDisplayName] = useState(profile.displayName);
+  const [bio, setBio] = useState(profile.bio);
+  const [avatarUrl, setAvatarUrl] = useState(profile.avatarUrl);
+
+  const [socialMap, setSocialMap] = useState<Record<SocialPlatform, string>>(
+    () => {
+      const map = {} as Record<SocialPlatform, string>;
+      for (const item of SOCIAL_PLATFORMS) {
+        map[item.id] =
+          profile.socials.find((s) => s.platform === item.id)?.url || "";
+      }
+      return map;
+    }
+  );
+
+  async function savePatch(
+    patch: Partial<{
+      username: string;
+      displayName: string;
+      bio: string;
+      avatarUrl: string;
+      avatarColor: string;
+      themeId: ThemeId;
+      buttonStyle: ButtonStyle;
+      socials: { platform: SocialPlatform; url: string }[];
+    }>,
+    toastMsg = "Cambios guardados",
+    clearKeys?: (keyof DashboardProfile)[]
+  ): Promise<boolean> {
+    setError(null);
+    setSaving(true);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "No pudimos guardar los cambios.");
+        return false;
+      }
+      if (data.profile) {
+        onProfileChange(data.profile);
+        if (patch.username !== undefined) {
+          setUsername(data.profile.username);
+        }
+        if (patch.displayName !== undefined) {
+          setDisplayName(data.profile.displayName);
+        }
+        if (patch.bio !== undefined) {
+          setBio(data.profile.bio);
+        }
+        if (patch.avatarUrl !== undefined) {
+          setAvatarUrl(data.profile.avatarUrl);
+        }
+        if (clearKeys && clearKeys.length > 0) {
+          onClearPreviewKeys(clearKeys);
+        }
+        onNotify(toastMsg);
+        return true;
+      }
+      return false;
+    } catch {
+      setError("Error de conexión al guardar.");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleAvatarFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError("Por favor selecciona una imagen válida (JPG, PNG, WebP).");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = async () => {
+        const canvas = document.createElement("canvas");
+        const size = 256;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        const minDim = Math.min(img.width, img.height);
+        const sx = (img.width - minDim) / 2;
+        const sy = (img.height - minDim) / 2;
+        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+        const previousAvatar = avatarUrl;
+        setAvatarUrl(dataUrl);
+        onPreviewPatch({ avatarUrl: dataUrl });
+        const ok = await savePatch(
+          { avatarUrl: dataUrl },
+          "Foto de perfil actualizada",
+          ["avatarUrl"]
+        );
+        if (!ok) {
+          setAvatarUrl(previousAvatar);
+          onClearPreviewKeys(["avatarUrl"]);
+        }
+      };
+      img.onerror = () => {
+        setError("No pudimos procesar la imagen seleccionada.");
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleSaveProfileInfo(e: React.FormEvent) {
+    e.preventDefault();
+    savePatch(
+      {
+        username,
+        displayName,
+        bio,
+        avatarUrl,
+      },
+      "Perfil guardado",
+      ["username", "displayName", "bio", "avatarUrl"]
+    );
+  }
+
+  async function handleSaveSocials(e: React.FormEvent) {
+    e.preventDefault();
+    const socials = SOCIAL_PLATFORMS.map((p) => ({
+      platform: p.id,
+      url: socialMap[p.id]?.trim() || "",
+    })).filter((s) => s.url.length > 0);
+
+    onPreviewPatch({ socials });
+    const ok = await savePatch({ socials }, "Redes sociales guardadas", [
+      "socials",
+    ]);
+    if (!ok) {
+      onClearPreviewKeys(["socials"]);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+          {error}
+        </div>
+      )}
+
+      {/* Perfil y URL */}
+      <form
+        onSubmit={handleSaveProfileInfo}
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      >
+        <h3 className="text-sm font-bold text-slate-900">Perfil y URL</h3>
+        <p className="mt-0.5 text-xs text-slate-500">
+          Configura cómo te verán las personas al abrir tu enlace.
+        </p>
+
+        {/* Avatar uploader */}
+        <div className="mt-5 flex flex-wrap items-center gap-4">
+          <div
+            className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br ${
+              previewProfile.avatarColor || "from-violet-500 to-fuchsia-500"
+            } text-lg font-bold text-white shadow`}
+          >
+            {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={avatarUrl}
+                alt={displayName}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span>
+                {(displayName || "LP").slice(0, 2).toUpperCase()}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-violet-600 cursor-pointer">
+              <Upload size={14} />
+              Subir foto
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarFileUpload}
+                className="hidden"
+              />
+            </label>
+            {avatarUrl && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const prevAvatar = avatarUrl;
+                  setAvatarUrl("");
+                  onPreviewPatch({ avatarUrl: "" });
+                  const ok = await savePatch(
+                    { avatarUrl: "" },
+                    "Foto eliminada",
+                    ["avatarUrl"]
+                  );
+                  if (!ok) {
+                    setAvatarUrl(prevAvatar);
+                    onClearPreviewKeys(["avatarUrl"]);
+                  }
+                }}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+              >
+                <Trash2 size={13} />
+                Quitar
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Color de avatar degradado (si no hay foto) */}
+        <div className="mt-4">
+          <span className="mb-1.5 block text-xs font-semibold text-slate-600">
+            Color de avatar (cuando no usas foto)
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {AVATAR_GRADIENTS.map((grad) => {
+              const selected = previewProfile.avatarColor === grad.className;
+              return (
+                <button
+                  key={grad.id}
+                  type="button"
+                  onClick={async () => {
+                    onPreviewPatch({ avatarColor: grad.className });
+                    const ok = await savePatch(
+                      { avatarColor: grad.className },
+                      "Color actualizado",
+                      ["avatarColor"]
+                    );
+                    if (!ok) {
+                      onClearPreviewKeys(["avatarColor"]);
+                    }
+                  }}
+                  title={grad.label}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br ${grad.className} text-white transition cursor-pointer ${
+                    selected ? "ring-2 ring-slate-950 ring-offset-2" : ""
+                  }`}
+                >
+                  {selected && <Check size={14} />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-5 space-y-4">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">
+              Tu dirección URL
+            </label>
+            <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 focus-within:border-violet-500 focus-within:bg-white">
+              <span className="select-none text-sm font-medium text-slate-400">
+                linnk.pro/
+              </span>
+              <input
+                type="text"
+                value={username}
+                onChange={(e) => {
+                  const val = e.target.value
+                    .toLowerCase()
+                    .replace(/[^a-z0-9._-]/g, "");
+                  setUsername(val);
+                  onPreviewPatch({ username: val });
+                }}
+                maxLength={30}
+                className="w-full bg-transparent text-sm font-semibold text-slate-900 outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">
+              Nombre visible o marca
+            </label>
+            <input
+              type="text"
+              value={displayName}
+              maxLength={60}
+              onChange={(e) => {
+                setDisplayName(e.target.value);
+                onPreviewPatch({ displayName: e.target.value });
+              }}
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-violet-500"
+            />
+          </div>
+
+          <div>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="text-xs font-semibold text-slate-600">
+                Biografía
+              </label>
+              <span className="text-[11px] text-slate-400">
+                {bio.length}/200
+              </span>
+            </div>
+            <textarea
+              rows={3}
+              maxLength={200}
+              value={bio}
+              onChange={(e) => {
+                setBio(e.target.value);
+                onPreviewPatch({ bio: e.target.value });
+              }}
+              placeholder="Cuéntale al mundo quién eres o qué ofreces..."
+              className="w-full resize-none rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-violet-500"
+            />
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-violet-600 disabled:opacity-60 cursor-pointer"
+            >
+              {saving ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <Save size={14} />
+              )}
+              Guardar perfil
+            </button>
+          </div>
+        </div>
+      </form>
+
+      {/* Selector de temas */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h3 className="text-sm font-bold text-slate-900">Tema visual</h3>
+        <p className="mt-0.5 text-xs text-slate-500">
+          Elige una paleta profesional con vista previa instantánea.
+        </p>
+
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {THEME_LIST.map((theme) => {
+            const active = previewProfile.themeId === theme.id;
+            return (
+              <button
+                key={theme.id}
+                type="button"
+                onClick={async () => {
+                  onPreviewPatch({ themeId: theme.id });
+                  const ok = await savePatch(
+                    { themeId: theme.id },
+                    `Tema ${theme.name} aplicado`,
+                    ["themeId"]
+                  );
+                  if (!ok) {
+                    onClearPreviewKeys(["themeId"]);
+                  }
+                }}
+                className={`group rounded-2xl border p-2 text-left transition cursor-pointer ${
+                  active
+                    ? "border-violet-600 bg-violet-50/40 ring-2 ring-violet-200"
+                    : "border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div
+                  className="flex h-16 flex-col items-center justify-center gap-1.5 rounded-xl p-2"
+                  style={{ background: theme.previewBg }}
+                >
+                  <div className="h-3.5 w-3.5 rounded-full bg-white/85" />
+                  <div className="h-1.5 w-14 rounded-full bg-white/80" />
+                  <div className="h-1.5 w-10 rounded-full bg-white/55" />
+                </div>
+                <div className="mt-2 flex items-center justify-between px-0.5">
+                  <span className="text-xs font-bold text-slate-900">
+                    {theme.name}
+                  </span>
+                  {active && <Check size={14} className="text-violet-600" />}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Estilo de botones */}
+        <div className="mt-6">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            Estilo de botones
+          </h4>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {BUTTON_STYLES.map((style) => {
+              const active = previewProfile.buttonStyle === style.id;
+              return (
+                <button
+                  key={style.id}
+                  type="button"
+                  onClick={async () => {
+                    onPreviewPatch({ buttonStyle: style.id });
+                    const ok = await savePatch(
+                      { buttonStyle: style.id },
+                      `Botones: ${style.label}`,
+                      ["buttonStyle"]
+                    );
+                    if (!ok) {
+                      onClearPreviewKeys(["buttonStyle"]);
+                    }
+                  }}
+                  className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                    active
+                      ? "border-slate-950 bg-slate-950 text-white"
+                      : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  {style.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Redes sociales */}
+      <form
+        onSubmit={handleSaveSocials}
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      >
+        <h3 className="text-sm font-bold text-slate-900">
+          Íconos de redes sociales
+        </h3>
+        <p className="mt-0.5 text-xs text-slate-500">
+          Agrega tus perfiles y aparecerán como accesos rápidos debajo de tu bio.
+        </p>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {SOCIAL_PLATFORMS.map((platform) => (
+            <div key={platform.id}>
+              <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+                <SocialIcon platform={platform.id} size={13} />
+                {platform.label}
+              </label>
+              <input
+                type="text"
+                value={socialMap[platform.id]}
+                onChange={(e) =>
+                  setSocialMap((prev) => ({
+                    ...prev,
+                    [platform.id]: e.target.value,
+                  }))
+                }
+                placeholder={platform.placeholder}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-violet-500"
+              />
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4 flex justify-end">
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-violet-600 disabled:opacity-60 cursor-pointer"
+          >
+            {saving ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              <Save size={14} />
+            )}
+            Guardar redes
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

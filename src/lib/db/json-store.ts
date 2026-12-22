@@ -1,0 +1,453 @@
+import crypto from "crypto";
+import fs from "fs/promises";
+import path from "path";
+import { hashPassword } from "@/lib/auth";
+import type { LinkRecord, UserRecord } from "@/types";
+import {
+  ConflictError,
+  type CreateLinkInput,
+  type CreateUserInput,
+  type LinnkRepository,
+  type UpdateLinkInput,
+  type UpdateProfileInput,
+} from "./repository";
+
+interface StoreSchema {
+  users: UserRecord[];
+  links: LinkRecord[];
+}
+
+const DATA_DIR = path.join(process.cwd(), "data");
+const STORE_PATH = path.join(DATA_DIR, "store.json");
+
+let writeQueue: Promise<unknown> = Promise.resolve();
+
+function createSeedData(): StoreSchema {
+  const now = new Date().toISOString();
+  const demoUserId = "usr_demo_linnkpro";
+
+  const demoUser: UserRecord = {
+    id: demoUserId,
+    email: "demo@linnk.pro",
+    passwordHash: hashPassword("Demo1234!"),
+    username: "demo",
+    displayName: "Alex Rivera",
+    bio: "Creador digital y diseñador de producto. Todos mis proyectos, redes y recursos en un solo enlace.",
+    avatarUrl: "",
+    avatarColor: "from-violet-500 to-fuchsia-500",
+    themeId: "aurora",
+    buttonStyle: "pill",
+    verified: true,
+    socials: [
+      { platform: "instagram", url: "https://instagram.com" },
+      { platform: "twitter", url: "https://x.com" },
+      { platform: "youtube", url: "https://youtube.com" },
+      { platform: "github", url: "https://github.com" },
+      { platform: "linkedin", url: "https://linkedin.com" },
+    ],
+    profileViews: 1284,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  const demoLinks: LinkRecord[] = [
+    {
+      id: "lnk_demo_1",
+      userId: demoUserId,
+      title: "Mi Portafolio & Proyectos",
+      subtitle: "Diseño web, apps y casos de estudio 2026",
+      url: "https://github.com/alexxrealpee/linnk.pro",
+      icon: "🚀",
+      featured: true,
+      active: true,
+      order: 0,
+      clicks: 412,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "lnk_demo_2",
+      userId: demoUserId,
+      title: "Canal de YouTube",
+      subtitle: "Tutoriales semanales sobre producto y código",
+      url: "https://youtube.com",
+      icon: "🎥",
+      featured: false,
+      active: true,
+      order: 1,
+      clicks: 289,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "lnk_demo_3",
+      userId: demoUserId,
+      title: "Newsletter Semanal Gratis",
+      subtitle: "Ideas prácticas cada martes en tu correo",
+      url: "https://substack.com",
+      icon: "💌",
+      featured: false,
+      active: true,
+      order: 2,
+      clicks: 176,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "lnk_demo_4",
+      userId: demoUserId,
+      title: "Plantillas & Recursos",
+      subtitle: "Descarga kits gratuitos para creadores",
+      url: "https://figma.com",
+      icon: "✨",
+      featured: false,
+      active: true,
+      order: 3,
+      clicks: 134,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "lnk_demo_5",
+      userId: demoUserId,
+      title: "Agenda una asesoría 1:1",
+      subtitle: "Sesión de 30 min para impulsar tu marca",
+      url: "https://cal.com",
+      icon: "📅",
+      featured: false,
+      active: true,
+      order: 4,
+      clicks: 95,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
+
+  return { users: [demoUser], links: demoLinks };
+}
+
+async function readStore(): Promise<StoreSchema> {
+  try {
+    const raw = await fs.readFile(STORE_PATH, "utf8");
+    const parsed = JSON.parse(raw) as StoreSchema;
+    if (Array.isArray(parsed.users) && Array.isArray(parsed.links)) {
+      return parsed;
+    }
+    throw new Error("Formato inválido en data/store.json");
+  } catch (err) {
+    const code =
+      typeof err === "object" && err !== null && "code" in err
+        ? (err as { code?: string }).code
+        : undefined;
+
+    if (code !== "ENOENT") {
+      throw err;
+    }
+  }
+
+  const seed = createSeedData();
+  await persistStore(seed);
+  return seed;
+}
+
+async function persistStore(data: StoreSchema): Promise<void> {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  const tmpPath = `${STORE_PATH}.${crypto.randomBytes(4).toString("hex")}.tmp`;
+  await fs.writeFile(tmpPath, JSON.stringify(data, null, 2), "utf8");
+
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await fs.rename(tmpPath, STORE_PATH);
+      return;
+    } catch (err) {
+      lastError = err;
+      const code =
+        typeof err === "object" && err !== null && "code" in err
+          ? (err as { code?: string }).code
+          : undefined;
+      if (code === "EPERM" || code === "EBUSY") {
+        await new Promise((resolve) => setTimeout(resolve, 30 * (attempt + 1)));
+        continue;
+      }
+      break;
+    }
+  }
+
+  await fs.unlink(tmpPath).catch(() => {});
+  throw lastError;
+}
+
+function withWriteLock<T>(fn: (store: StoreSchema) => Promise<T> | T): Promise<T> {
+  const run = writeQueue.then(async () => {
+    const store = await readStore();
+    const result = await fn(store);
+    await persistStore(store);
+    return result;
+  });
+  writeQueue = run.catch(() => {});
+  return run;
+}
+
+export class JsonLinnkRepository implements LinnkRepository {
+  async findUserById(id: string): Promise<UserRecord | null> {
+    const store = await readStore();
+    return store.users.find((u) => u.id === id) ?? null;
+  }
+
+  async findUserByEmail(email: string): Promise<UserRecord | null> {
+    const store = await readStore();
+    const target = email.trim().toLowerCase();
+    return store.users.find((u) => u.email.toLowerCase() === target) ?? null;
+  }
+
+  async findUserByUsername(username: string): Promise<UserRecord | null> {
+    const store = await readStore();
+    const target = username.trim().toLowerCase();
+    return store.users.find((u) => u.username.toLowerCase() === target) ?? null;
+  }
+
+  async isUsernameAvailable(
+    username: string,
+    excludeUserId?: string
+  ): Promise<boolean> {
+    const store = await readStore();
+    const target = username.trim().toLowerCase();
+    return !store.users.some(
+      (u) => u.username.toLowerCase() === target && u.id !== excludeUserId
+    );
+  }
+
+  async createUser(input: CreateUserInput): Promise<UserRecord> {
+    return withWriteLock((store) => {
+      const cleanEmail = input.email.trim().toLowerCase();
+      const cleanUsername = input.username.trim().toLowerCase();
+
+      if (store.users.some((u) => u.email.toLowerCase() === cleanEmail)) {
+        throw new ConflictError("Ya existe una cuenta registrada con ese correo.");
+      }
+      if (store.users.some((u) => u.username.toLowerCase() === cleanUsername)) {
+        throw new ConflictError(
+          `El enlace linnk.pro/${cleanUsername} ya está ocupado.`
+        );
+      }
+
+      const now = new Date().toISOString();
+      const user: UserRecord = {
+        id: `usr_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`,
+        email: cleanEmail,
+        passwordHash: input.passwordHash,
+        username: cleanUsername,
+        displayName: input.displayName.trim(),
+        bio: "¡Hola! Aquí encuentras todos mis enlaces importantes.",
+        avatarUrl: "",
+        avatarColor: "from-violet-500 to-fuchsia-500",
+        themeId: "minimal",
+        buttonStyle: "rounded",
+        verified: false,
+        socials: [],
+        profileViews: 0,
+        createdAt: now,
+        updatedAt: now,
+      };
+      store.users.push(user);
+
+      // Enlace de bienvenida inicial para que su perfil no aparezca vacío
+      store.links.push({
+        id: `lnk_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`,
+        userId: user.id,
+        title: "Mi primer enlace",
+        subtitle: "Edítalo o agrega nuevos desde tu panel",
+        url: "https://linnk.pro",
+        icon: "✨",
+        featured: true,
+        active: true,
+        order: 0,
+        clicks: 0,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      return user;
+    });
+  }
+
+  async updateUserProfile(
+    userId: string,
+    input: UpdateProfileInput
+  ): Promise<UserRecord | null> {
+    return withWriteLock((store) => {
+      const idx = store.users.findIndex((u) => u.id === userId);
+      if (idx === -1) return null;
+
+      const current = store.users[idx];
+      const nextUsername =
+        input.username !== undefined
+          ? input.username.trim().toLowerCase()
+          : current.username;
+
+      if (
+        input.username !== undefined &&
+        store.users.some(
+          (u) => u.id !== userId && u.username.toLowerCase() === nextUsername
+        )
+      ) {
+        throw new ConflictError(
+          `El enlace linnk.pro/${nextUsername} ya está ocupado.`
+        );
+      }
+
+      const updated: UserRecord = {
+        ...current,
+        username: nextUsername,
+        displayName:
+          input.displayName !== undefined
+            ? input.displayName.trim()
+            : current.displayName,
+        bio: input.bio !== undefined ? input.bio : current.bio,
+        avatarUrl:
+          input.avatarUrl !== undefined ? input.avatarUrl : current.avatarUrl,
+        avatarColor:
+          input.avatarColor !== undefined
+            ? input.avatarColor
+            : current.avatarColor,
+        themeId: input.themeId ?? current.themeId,
+        buttonStyle: input.buttonStyle ?? current.buttonStyle,
+        socials: input.socials !== undefined ? input.socials : current.socials,
+        updatedAt: new Date().toISOString(),
+      };
+
+      store.users[idx] = updated;
+      return updated;
+    });
+  }
+
+  async incrementProfileViews(userId: string): Promise<number> {
+    return withWriteLock((store) => {
+      const user = store.users.find((u) => u.id === userId);
+      if (!user) return 0;
+      user.profileViews += 1;
+      return user.profileViews;
+    });
+  }
+
+  async listLinksByUser(userId: string): Promise<LinkRecord[]> {
+    const store = await readStore();
+    return store.links
+      .filter((l) => l.userId === userId)
+      .sort((a, b) => a.order - b.order);
+  }
+
+  async findLinkById(linkId: string): Promise<LinkRecord | null> {
+    const store = await readStore();
+    return store.links.find((l) => l.id === linkId) ?? null;
+  }
+
+  async createLink(input: CreateLinkInput): Promise<LinkRecord> {
+    return withWriteLock((store) => {
+      const userLinks = store.links.filter((l) => l.userId === input.userId);
+      const maxOrder = userLinks.reduce(
+        (max, item) => (item.order > max ? item.order : max),
+        -1
+      );
+      const now = new Date().toISOString();
+      const link: LinkRecord = {
+        id: `lnk_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`,
+        userId: input.userId,
+        title: input.title.trim(),
+        url: input.url.trim(),
+        subtitle: input.subtitle?.trim() ?? "",
+        icon: input.icon?.trim() || "🔗",
+        featured: Boolean(input.featured),
+        active: input.active ?? true,
+        order: maxOrder + 1,
+        clicks: 0,
+        createdAt: now,
+        updatedAt: now,
+      };
+      store.links.push(link);
+      return link;
+    });
+  }
+
+  async updateLink(
+    linkId: string,
+    userId: string,
+    input: UpdateLinkInput
+  ): Promise<LinkRecord | null> {
+    return withWriteLock((store) => {
+      const idx = store.links.findIndex(
+        (l) => l.id === linkId && l.userId === userId
+      );
+      if (idx === -1) return null;
+      const current = store.links[idx];
+      const updated: LinkRecord = {
+        ...current,
+        title: input.title !== undefined ? input.title.trim() : current.title,
+        url: input.url !== undefined ? input.url.trim() : current.url,
+        subtitle:
+          input.subtitle !== undefined
+            ? input.subtitle.trim()
+            : current.subtitle,
+        icon: input.icon !== undefined ? input.icon.trim() : current.icon,
+        featured:
+          input.featured !== undefined ? input.featured : current.featured,
+        active: input.active !== undefined ? input.active : current.active,
+        updatedAt: new Date().toISOString(),
+      };
+      store.links[idx] = updated;
+      return updated;
+    });
+  }
+
+  async deleteLink(linkId: string, userId: string): Promise<boolean> {
+    return withWriteLock((store) => {
+      const initialLength = store.links.length;
+      store.links = store.links.filter(
+        (l) => !(l.id === linkId && l.userId === userId)
+      );
+      if (store.links.length === initialLength) return false;
+
+      // Re-normalizar orden de los enlaces restantes del usuario
+      const remaining = store.links
+        .filter((l) => l.userId === userId)
+        .sort((a, b) => a.order - b.order);
+      remaining.forEach((item, index) => {
+        item.order = index;
+      });
+      return true;
+    });
+  }
+
+  async reorderLinks(
+    userId: string,
+    orderedIds: string[]
+  ): Promise<LinkRecord[]> {
+    return withWriteLock((store) => {
+      const orderMap = new Map<string, number>();
+      orderedIds.forEach((id, index) => orderMap.set(id, index));
+
+      const userLinks = store.links.filter((l) => l.userId === userId);
+      let nextOrder = orderedIds.length;
+      for (const link of userLinks) {
+        const mapped = orderMap.get(link.id);
+        if (mapped !== undefined) {
+          link.order = mapped;
+        } else {
+          link.order = nextOrder++;
+        }
+        link.updatedAt = new Date().toISOString();
+      }
+      return userLinks.sort((a, b) => a.order - b.order);
+    });
+  }
+
+  async incrementLinkClicks(linkId: string): Promise<LinkRecord | null> {
+    return withWriteLock((store) => {
+      const link = store.links.find((l) => l.id === linkId);
+      if (!link) return null;
+      link.clicks += 1;
+      return link;
+    });
+  }
+}
