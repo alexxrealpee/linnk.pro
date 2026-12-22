@@ -418,6 +418,37 @@ async function initializeSchema(pool: Pool): Promise<void> {
     }
   }
 
+  // Migración única para eliminar únicamente el perfil `ryyco` dejando intactos todos los demás perfiles
+  const releaseRyycoMigrationId = "20261222_release_legacy_ryyco";
+  const [ryycoMigRows] = await pool.execute<CountRow[]>(
+    "SELECT COUNT(*) AS count FROM schema_migrations WHERE id = ?",
+    [releaseRyycoMigrationId]
+  );
+  if (Number(ryycoMigRows[0]?.count ?? 0) === 0) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      const [ryycoRows] = await conn.execute<RowDataPacket[]>(
+        "SELECT id FROM users WHERE LOWER(username) = ?",
+        ["ryyco"]
+      );
+      for (const row of ryycoRows) {
+        await conn.execute("DELETE FROM links WHERE user_id = ?", [row.id]);
+        await conn.execute("DELETE FROM users WHERE id = ?", [row.id]);
+      }
+      await conn.execute(
+        "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)",
+        [releaseRyycoMigrationId, new Date().toISOString()]
+      );
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+  }
+
   const [countRows] = await pool.query<CountRow[]>(
     "SELECT COUNT(*) AS count FROM users"
   );
