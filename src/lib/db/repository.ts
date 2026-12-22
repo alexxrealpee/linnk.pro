@@ -78,6 +78,11 @@ export interface ImportProfileInput {
   mode: "skip" | "upsert";
 }
 
+export interface SitemapProfileEntry {
+  username: string;
+  updatedAt: string;
+}
+
 export interface ImportProfileResult {
   status: "created" | "updated" | "skipped";
   user: UserRecord;
@@ -114,4 +119,5 @@ export interface LinnkRepository {
   reorderLinks(userId: string, orderedIds: string[]): Promise<LinkRecord[]>;
   incrementLinkClicks(linkId: string): Promise<LinkRecord | null>;
   importUserProfile(input: ImportProfileInput): Promise<ImportProfileResult>;
+  listProfilesForSitemap(): Promise<SitemapProfileEntry[]>;
 }

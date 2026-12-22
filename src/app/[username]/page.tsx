@@ -6,6 +6,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { ProfileView } from "@/components/ProfileView";
 import { db } from "@/lib/db";
 import { getPublicProfileByUsername } from "@/lib/profile";
+import { buildProfileJsonLd, SITE_NAME } from "@/lib/seo";
 import { isValidUsername, normalizeUsername } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -25,18 +26,45 @@ export async function generateMetadata({
   if (!profile) {
     return {
       title: `linnk.pro/${clean || username} está disponible`,
-      description: `Reclama la URL linnk.pro/${clean || username} y reúne todos tus enlaces en un solo lugar.`,
+      description: `Reclama la dirección linnk.pro/${clean || username} para crear tu tarjeta digital y reunir todos tus enlaces en un solo lugar.`,
+      robots: {
+        index: false,
+        follow: true,
+      },
     };
   }
 
+  const topLinkTitles = profile.links
+    .slice(0, 4)
+    .map((l) => l.title)
+    .filter(Boolean)
+    .join(", ");
+
+  const richDescription = profile.bio
+    ? `${profile.bio}${topLinkTitles ? ` · Enlaces: ${topLinkTitles}.` : ""}`
+    : `Tarjeta digital y biografía oficial de ${profile.displayName} (@${profile.username}).${
+        topLinkTitles
+          ? ` Accede a ${topLinkTitles} y todos sus enlaces en un solo lugar.`
+          : " Encuentra todos sus enlaces oficiales y contacto en un solo lugar."
+      }`;
+
   return {
-    title: `${profile.displayName} (@${profile.username})`,
-    description:
-      profile.bio || `Encuentra todos los enlaces oficiales de ${profile.displayName}.`,
+    title: `${profile.displayName} (@${profile.username}) — Tarjeta Digital y Enlaces`,
+    description: richDescription.slice(0, 165),
+    alternates: {
+      canonical: `/${profile.username}`,
+    },
     openGraph: {
-      title: `${profile.displayName} | linnk.pro`,
-      description:
-        profile.bio || `Todos los enlaces de ${profile.displayName} en linnk.pro/${profile.username}`,
+      type: "profile",
+      url: `/${profile.username}`,
+      siteName: SITE_NAME,
+      title: `${profile.displayName} (@${profile.username}) | ${SITE_NAME}`,
+      description: richDescription.slice(0, 180),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${profile.displayName} (@${profile.username}) | ${SITE_NAME}`,
+      description: richDescription.slice(0, 180),
     },
   };
 }
@@ -100,5 +128,17 @@ export default async function PublicProfilePage({
     await db.incrementProfileViews(profile.id);
   }
 
-  return <ProfileView profile={profile} mode="public" />;
+  const profileJsonLd = buildProfileJsonLd(profile);
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(profileJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      <ProfileView profile={profile} mode="public" />
+    </>
+  );
 }

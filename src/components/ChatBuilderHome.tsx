@@ -1008,17 +1008,19 @@ export function ChatBuilderHome({
       </header>
 
       {/* Main Split Workspace */}
-      <main className="mx-auto grid w-full max-w-7xl flex-1 lg:grid-cols-12">
+      <div className="mx-auto grid min-h-[calc(100vh-3.5rem)] w-full max-w-7xl flex-1 lg:grid-cols-12">
         {/* Columna Izquierda: Chat Conversacional */}
         <section className="flex flex-col border-zinc-200 lg:col-span-7 lg:border-r">
-          {/* Subheader del chat */}
-          <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-3 sm:px-8">
+          {/* Subheader del chat con H1 semántico SEO */}
+          <div className="flex items-start justify-between gap-4 border-b border-zinc-100 px-4 py-3.5 sm:px-8">
             <div>
-              <h1 className="text-sm font-semibold text-zinc-950">
-                Crea tu linnk.pro
+              <h1 className="text-sm font-semibold tracking-tight text-zinc-950 sm:text-[15px]">
+                Tu tarjeta digital y biografía. Todos tus enlaces en un solo
+                lugar.
               </h1>
-              <p className="text-xs text-zinc-500">
-                Configura tu foto, fondo y enlaces desde el chat.
+              <p className="mt-0.5 text-xs text-zinc-500">
+                Crea tu Linnk.Pro desde el chat con foto, fondo, enlaces y
+                código QR.
               </p>
             </div>
             {(draft.username || messages.length > 1) && (
@@ -1363,7 +1365,7 @@ export function ChatBuilderHome({
             </div>
           </div>
         </aside>
-      </main>
+      </div>
 
       {/* Modal Vista Previa en Móvil */}
       {mobilePreviewOpen && (

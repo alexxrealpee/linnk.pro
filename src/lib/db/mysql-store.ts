@@ -19,6 +19,7 @@ import {
   type ImportProfileInput,
   type ImportProfileResult,
   type LinnkRepository,
+  type SitemapProfileEntry,
   type UpdateLinkInput,
   type UpdateProfileInput,
 } from "./repository";
@@ -73,6 +74,11 @@ interface ViewsRow extends RowDataPacket {
 
 interface ColumnNameRow extends RowDataPacket {
   col_name: string;
+}
+
+interface SitemapRow extends RowDataPacket {
+  username: string;
+  updated_at: string;
 }
 
 const globalForMysql = globalThis as typeof globalThis & {
@@ -1084,5 +1090,16 @@ export class MysqlLinnkRepository implements LinnkRepository {
     } finally {
       conn.release();
     }
+  }
+
+  async listProfilesForSitemap(): Promise<SitemapProfileEntry[]> {
+    const pool = await ensureReady();
+    const [rows] = await pool.query<SitemapRow[]>(
+      "SELECT username, updated_at FROM users ORDER BY updated_at DESC LIMIT 5000"
+    );
+    return rows.map((r) => ({
+      username: r.username,
+      updatedAt: r.updated_at,
+    }));
   }
 }

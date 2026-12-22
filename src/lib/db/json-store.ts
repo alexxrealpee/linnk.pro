@@ -9,6 +9,7 @@ import {
   type ImportProfileInput,
   type ImportProfileResult,
   type LinnkRepository,
+  type SitemapProfileEntry,
   type UpdateLinkInput,
   type UpdateProfileInput,
 } from "./repository";
@@ -474,5 +475,13 @@ export class JsonLinnkRepository implements LinnkRepository {
         linksCount: importedLinks.length,
       };
     });
+  }
+
+  async listProfilesForSitemap(): Promise<SitemapProfileEntry[]> {
+    const store = await readStore();
+    return store.users.map((u) => ({
+      username: u.username,
+      updatedAt: u.updatedAt || u.createdAt,
+    }));
   }
 }

@@ -54,4 +54,6 @@ export const db: LinnkRepository = {
     getActiveRepository().incrementLinkClicks(linkId),
   importUserProfile: (input) =>
     getActiveRepository().importUserProfile(input),
+  listProfilesForSitemap: () =>
+    getActiveRepository().listProfilesForSitemap(),
 };
