@@ -103,12 +103,22 @@
           ? `<img class="linnk-avatar-thumb" src="${escapeHtml(p.thumbUrl)}" alt="" loading="lazy" />`
           : `<div class="linnk-avatar-empty">${escapeHtml((p.displayName || p.slug || "?").slice(0, 2).toUpperCase())}</div>`;
 
+        const bgHtml = p.bgThumbUrl
+          ? `<img class="linnk-rect-thumb" src="${escapeHtml(p.bgThumbUrl)}" alt="" loading="lazy" />`
+          : '<span style="color:#94a3b8;">&mdash;</span>';
+
+        const qrHtml = p.qrThumbUrl
+          ? `<img class="linnk-qr-thumb" src="${escapeHtml(p.qrThumbUrl)}" alt="" loading="lazy" />`
+          : '<span style="color:#94a3b8;">&mdash;</span>';
+
         return `
           <tr>
             <th scope="row" class="check-column">
               <input type="checkbox" class="lm-row-check" data-id="${p.postId}" ${checked} />
             </th>
             <td>${avatarHtml}</td>
+            <td>${bgHtml}</td>
+            <td>${qrHtml}</td>
             <td>
               <strong>/${escapeHtml(p.slug || p.rawSlug)}</strong>
               ${p.isElementor ? '<div style="font-size:11px;color:#6d28d9;">Elementor</div>' : '<div style="font-size:11px;color:#64748b;">HTML</div>'}
@@ -187,6 +197,27 @@
             .join("")}</ul>`
         : "<p><em>Sin iconos de redes sociales separados.</em></p>";
 
+      const mediaCardsHtml = `
+        <div class="linnk-preview-media">
+          <div class="linnk-preview-media-item">
+            <div class="linnk-preview-media-label">Imagen de fondo</div>
+            ${
+              p.backgroundImageUrl
+                ? `<img src="${escapeHtml(p.backgroundImageUrl)}" alt="Fondo" style="width:100%;height:92px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;" />`
+                : '<div class="linnk-preview-media-empty">Sin fondo detectado</div>'
+            }
+          </div>
+          <div class="linnk-preview-media-item">
+            <div class="linnk-preview-media-label">Imagen QR</div>
+            ${
+              p.qrImageUrl
+                ? `<img src="${escapeHtml(p.qrImageUrl)}" alt="QR" style="width:92px;height:92px;object-fit:contain;border-radius:8px;border:1px solid #e2e8f0;background:#fff;padding:4px;" />`
+                : '<div class="linnk-preview-media-empty">Sin QR detectado</div>'
+            }
+          </div>
+        </div>
+      `;
+
       body.innerHTML = `
         <div class="linnk-preview-profile">
           ${avatarImg}
@@ -194,9 +225,10 @@
             <div style="font-size:16px;font-weight:700;">${escapeHtml(p.displayName)}</div>
             <div style="color:#6d28d9;font-weight:600;">linnk.pro/${escapeHtml(p.username)}</div>
             <div style="color:#475569;margin-top:4px;">${escapeHtml(p.bio || "(Sin biografía)")}</div>
-            <div style="color:#64748b;font-size:12px;margin-top:4px;">Tema: <strong>${escapeHtml(p.themeId)}</strong> &bull; Foto embebida: <strong>${p.avatarUrl && p.avatarUrl.startsWith("data:") ? "Sí (Base64)" : p.avatarUrl ? "URL" : "No"}</strong></div>
+            <div style="color:#64748b;font-size:12px;margin-top:4px;">Tema: <strong>${escapeHtml(p.themeId)}</strong> &bull; Foto: <strong>${p.avatarUrl ? "Sí" : "No"}</strong> &bull; Fondo: <strong>${p.backgroundImageUrl ? "Sí" : "No"}</strong> &bull; QR: <strong>${p.qrImageUrl ? "Sí" : "No"}</strong></div>
           </div>
         </div>
+        ${mediaCardsHtml}
         <h4>Enlaces (${p.links.length})</h4>
         ${linksHtml}
         <h4>Redes sociales (${p.socials.length})</h4>
@@ -240,16 +272,20 @@
       pageStatusMap = new Map();
 
       let withPhoto = 0;
+      let withBg = 0;
+      let withQr = 0;
       let totalLinks = 0;
       scannedPages.forEach((p) => {
         if (p.suggested) selectedIds.add(p.postId);
         if (p.hasAvatar) withPhoto += 1;
+        if (p.hasBackground) withBg += 1;
+        if (p.hasQr) withQr += 1;
         totalLinks += p.linksCount;
       });
 
       const summary = $("lm-scan-summary");
       summary.style.display = "block";
-      summary.innerHTML = `Se encontraron <strong>${scannedPages.length}</strong> páginas publicadas: <strong>${selectedIds.size}</strong> perfiles seleccionados automáticamente, <strong>${withPhoto}</strong> con foto detectada y <strong>${totalLinks}</strong> enlaces totales.`;
+      summary.innerHTML = `Se encontraron <strong>${scannedPages.length}</strong> páginas publicadas: <strong>${selectedIds.size}</strong> perfiles seleccionados, <strong>${withPhoto}</strong> con foto, <strong>${withBg}</strong> con fondo, <strong>${withQr}</strong> con QR y <strong>${totalLinks}</strong> enlaces totales.`;
 
       $("lm-table-controls").style.display = "flex";
       $("lm-table-wrap").style.display = "block";
@@ -370,6 +406,8 @@
       "linksImported",
       "socialsImported",
       "hasAvatar",
+      "hasBackground",
+      "hasQr",
       "reason",
     ];
 
@@ -386,6 +424,8 @@
           r.linksImported || 0,
           r.socialsImported || 0,
           r.hasAvatar ? "si" : "no",
+          r.hasBackground ? "si" : "no",
+          r.hasQr ? "si" : "no",
           r.reason || "",
         ]
           .map(esc)

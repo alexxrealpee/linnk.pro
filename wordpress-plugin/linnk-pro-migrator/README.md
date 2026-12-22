@@ -4,7 +4,7 @@ Migra automáticamente las páginas de perfiles creadas en WordPress con **Eleme
 
 ## Qué migra de cada página
 - **URL / Username:** Conserva el slug exacto de WordPress (ej. `linnk.pro/alexrealpe`).
-- **Foto de perfil:** Extrae la imagen de Elementor o Imagen Destacada, la recorta a `256x256` JPEG y la embebe en Base64 para que **siga funcionando aunque apagues WordPress**.
+- **Foto de perfil, imagen de fondo e imagen QR:** Extrae la foto de perfil (`256×256` JPEG), la imagen de fondo de Elementor (página, sección o contenedor, `1080px` JPEG) y la imagen QR (`420px` PNG nítido), embebiéndolas en Base64 para que **sigan funcionando aunque apagues WordPress**.
 - **Nombre y Biografía:** Extrae encabezados y texto descriptivo de Elementor.
 - **Enlaces y Redes sociales:** Extrae botones de Elementor, `uael-buttons` (Ultimate Addons), listas de iconos, cajas de imagen/icono y enlaces HTML, asignando emojis automáticamente.
 - **Reporte CSV de accesos:** Al finalizar, descarga un CSV con el correo y contraseña temporal generada para cada usuario migrado.

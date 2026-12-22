@@ -64,7 +64,7 @@ class Linnk_Pro_Extractor {
 	}
 
 	/**
-	 * Resumen ligero para mostrar la tabla de las 155+ páginas rápido (sin convertir imágenes a Base64 todavía).
+	 * Resumen ligero para mostrar la tabla de páginas rápido (sin convertir imágenes a Base64 todavía).
 	 */
 	public static function scan_summary( WP_Post $post ) {
 		$username = self::normalize_username( $post->post_name ?: $post->post_title );
@@ -74,33 +74,41 @@ class Linnk_Pro_Extractor {
 			|| strlen( $username ) < 3
 			|| (int) get_option( 'page_on_front' ) === (int) $post->ID;
 
-		$thumb_url = '';
-		if ( ! empty( $parsed['avatar_attachment_id'] ) ) {
-			$thumb_url = wp_get_attachment_image_url( $parsed['avatar_attachment_id'], 'thumbnail' ) ?: '';
-		} elseif ( ! empty( $parsed['avatar_url'] ) ) {
-			$thumb_url = $parsed['avatar_url'];
-		}
+		$thumb_url = self::get_preview_thumb( $parsed['avatar_attachment_id'], $parsed['avatar_url'] );
+		$bg_thumb  = self::get_preview_thumb( $parsed['bg_attachment_id'], $parsed['bg_url'] );
+		$qr_thumb  = self::get_preview_thumb( $parsed['qr_attachment_id'], $parsed['qr_url'] );
 
 		return array(
-			'postId'       => (int) $post->ID,
-			'slug'         => $username,
-			'rawSlug'      => $post->post_name,
-			'title'        => wp_strip_all_tags( $post->post_title ),
-			'displayName'  => $parsed['display_name'],
-			'thumbUrl'     => $thumb_url,
-			'hasAvatar'    => ! empty( $thumb_url ),
-			'linksCount'   => count( $parsed['links'] ),
-			'socialsCount' => count( $parsed['socials'] ),
-			'isElementor'  => $parsed['is_elementor'],
-			'suggested'    => ! $is_system && ( count( $parsed['links'] ) > 0 || count( $parsed['socials'] ) > 0 || ! empty( $thumb_url ) ),
-			'isSystem'     => $is_system,
-			'editUrl'      => get_edit_post_link( $post->ID, 'raw' ),
-			'viewUrl'      => get_permalink( $post->ID ),
+			'postId'        => (int) $post->ID,
+			'slug'          => $username,
+			'rawSlug'       => $post->post_name,
+			'title'         => wp_strip_all_tags( $post->post_title ),
+			'displayName'   => $parsed['display_name'],
+			'thumbUrl'      => $thumb_url,
+			'hasAvatar'     => ! empty( $thumb_url ),
+			'bgThumbUrl'    => $bg_thumb,
+			'hasBackground' => ! empty( $bg_thumb ),
+			'qrThumbUrl'    => $qr_thumb,
+			'hasQr'         => ! empty( $qr_thumb ),
+			'linksCount'    => count( $parsed['links'] ),
+			'socialsCount'  => count( $parsed['socials'] ),
+			'isElementor'   => $parsed['is_elementor'],
+			'suggested'     => ! $is_system && ( count( $parsed['links'] ) > 0 || count( $parsed['socials'] ) > 0 || ! empty( $thumb_url ) || ! empty( $bg_thumb ) || ! empty( $qr_thumb ) ),
+			'isSystem'      => $is_system,
+			'editUrl'       => get_edit_post_link( $post->ID, 'raw' ),
+			'viewUrl'       => get_permalink( $post->ID ),
 		);
 	}
 
+	private static function get_preview_thumb( $attachment_id, $url ) {
+		if ( ! empty( $attachment_id ) ) {
+			return wp_get_attachment_image_url( $attachment_id, 'thumbnail' ) ?: (string) $url;
+		}
+		return (string) $url;
+	}
+
 	/**
-	 * Extracción completa de una página para enviar a /api/admin/import (incluye foto en Base64).
+	 * Extracción completa de una página para enviar a /api/admin/import (incluye foto, fondo y QR embebidos).
 	 */
 	public static function extract_page( WP_Post $post, array $options = array() ) {
 		$default_theme   = ! empty( $options['default_theme'] ) ? $options['default_theme'] : 'minimal';
@@ -112,18 +120,30 @@ class Linnk_Pro_Extractor {
 		$username = self::normalize_username( $post->post_name ?: $post->post_title );
 		$parsed   = self::parse_content( $post );
 
-		$avatar_url = '';
+		$avatar_url     = '';
+		$background_url = '';
+		$qr_url         = '';
+
 		if ( $embed_images ) {
-			$avatar_url = self::resolve_embedded_avatar(
+			$avatar_url = self::resolve_embedded_image(
 				$parsed['avatar_attachment_id'],
-				$parsed['avatar_url']
+				$parsed['avatar_url'],
+				'avatar'
+			);
+			$background_url = self::resolve_embedded_image(
+				$parsed['bg_attachment_id'],
+				$parsed['bg_url'],
+				'background'
+			);
+			$qr_url = self::resolve_embedded_image(
+				$parsed['qr_attachment_id'],
+				$parsed['qr_url'],
+				'qr'
 			);
 		} else {
-			if ( ! empty( $parsed['avatar_attachment_id'] ) ) {
-				$avatar_url = wp_get_attachment_image_url( $parsed['avatar_attachment_id'], 'medium' ) ?: $parsed['avatar_url'];
-			} else {
-				$avatar_url = $parsed['avatar_url'];
-			}
+			$avatar_url     = self::resolve_public_url( $parsed['avatar_attachment_id'], $parsed['avatar_url'], 'medium' );
+			$background_url = self::resolve_public_url( $parsed['bg_attachment_id'], $parsed['bg_url'], 'large' );
+			$qr_url         = self::resolve_public_url( $parsed['qr_attachment_id'], $parsed['qr_url'], 'medium' );
 		}
 
 		$theme_id = $default_theme;
@@ -137,38 +157,60 @@ class Linnk_Pro_Extractor {
 		}
 
 		return array(
-			'username'    => $username,
-			'displayName' => mb_substr( $parsed['display_name'], 0, 60 ),
-			'email'       => $parsed['detected_email'] ?: ( $username . '@migrated.linnk.pro' ),
-			'bio'         => mb_substr( $parsed['bio'], 0, 200 ),
-			'avatarUrl'   => $avatar_url,
-			'themeId'     => $theme_id,
-			'buttonStyle' => $button_style,
-			'socials'     => array_slice( $parsed['socials'], 0, 12 ),
-			'links'       => array_slice( $links, 0, 50 ),
+			'username'           => $username,
+			'displayName'        => mb_substr( $parsed['display_name'], 0, 60 ),
+			'email'              => $parsed['detected_email'] ?: ( $username . '@migrated.linnk.pro' ),
+			'bio'                => mb_substr( $parsed['bio'], 0, 200 ),
+			'avatarUrl'          => $avatar_url,
+			'backgroundImageUrl' => $background_url,
+			'qrImageUrl'         => $qr_url,
+			'themeId'            => $theme_id,
+			'buttonStyle'        => $button_style,
+			'socials'            => array_slice( $parsed['socials'], 0, 12 ),
+			'links'              => array_slice( $links, 0, 50 ),
 		);
 	}
 
+	private static function resolve_public_url( $attachment_id, $url, $size ) {
+		if ( ! empty( $attachment_id ) ) {
+			return wp_get_attachment_image_url( $attachment_id, $size ) ?: (string) $url;
+		}
+		return (string) $url;
+	}
+
 	/**
-	 * Parsea _elementor_data (Elementor + UAE) y aplica fallback HTML para capturar todos los datos.
+	 * Parsea _elementor_page_settings, _elementor_data (Elementor + UAE) y HTML fallback.
 	 */
 	private static function parse_content( WP_Post $post ) {
 		$ctx = array(
-			'headings'             => array(),
-			'texts'                => array(),
-			'avatar_attachment_id' => 0,
-			'avatar_url'           => '',
-			'socials'              => array(),
-			'links'                => array(),
-			'seen_social_keys'     => array(),
-			'seen_link_urls'       => array(),
-			'detected_email'       => '',
-			'is_dark_bg'           => false,
-			'is_elementor'         => false,
-			'page_url'             => untrailingslashit( (string) get_permalink( $post->ID ) ),
-			'site_host'            => strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ),
+			'headings'         => array(),
+			'texts'            => array(),
+			'image_candidates' => array(),
+			'seen_image_keys'  => array(),
+			'bg_attachment_id' => 0,
+			'bg_url'           => '',
+			'bg_priority'      => 99,
+			'socials'          => array(),
+			'links'            => array(),
+			'seen_social_keys' => array(),
+			'seen_link_urls'   => array(),
+			'detected_email'   => '',
+			'is_dark_bg'       => false,
+			'is_elementor'     => false,
+			'page_url'         => untrailingslashit( (string) get_permalink( $post->ID ) ),
+			'site_host'        => strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ),
 		);
 
+		// 1. Revisar imagen de fondo a nivel de página en _elementor_page_settings
+		$page_settings = get_post_meta( $post->ID, '_elementor_page_settings', true );
+		if ( is_array( $page_settings ) ) {
+			self::extract_background_from_settings( $page_settings, $ctx, 0 );
+			if ( ! empty( $page_settings['background_color'] ) && self::is_dark_hex_color( $page_settings['background_color'] ) ) {
+				$ctx['is_dark_bg'] = true;
+			}
+		}
+
+		// 2. Recorrer árbol JSON de Elementor (_elementor_data)
 		$elementor_raw = get_post_meta( $post->ID, '_elementor_data', true );
 		if ( ! empty( $elementor_raw ) ) {
 			$elements = is_string( $elementor_raw ) ? json_decode( $elementor_raw, true ) : $elementor_raw;
@@ -178,7 +220,7 @@ class Linnk_Pro_Extractor {
 			}
 		}
 
-		// Complementar / fallback con post_content HTML (o contenido renderizado si Elementor no devolvió links)
+		// 3. Complementar / fallback con post_content HTML
 		if ( ! empty( $post->post_content ) ) {
 			self::extract_from_html( $post->post_content, $ctx );
 		}
@@ -194,16 +236,10 @@ class Linnk_Pro_Extractor {
 			}
 		}
 
-		// Fallback de foto: Imagen destacada de WordPress
-		if ( empty( $ctx['avatar_attachment_id'] ) && empty( $ctx['avatar_url'] ) ) {
-			$thumb_id = get_post_thumbnail_id( $post->ID );
-			if ( $thumb_id ) {
-				$ctx['avatar_attachment_id'] = (int) $thumb_id;
-				$ctx['avatar_url']           = wp_get_attachment_image_url( $thumb_id, 'large' ) ?: '';
-			}
-		}
+		// 4. Clasificar imágenes candidatas en: avatar y QR
+		$classified = self::classify_images( $ctx['image_candidates'], $post, $ctx['bg_attachment_id'], $ctx['bg_url'] );
 
-		// Determinar displayName y bio
+		// 5. Determinar displayName y bio
 		$clean_post_title = self::clean_text( $post->post_title );
 		$display_name     = ! empty( $ctx['headings'][0] ) ? $ctx['headings'][0] : $clean_post_title;
 		if ( mb_strlen( $display_name ) > 60 || mb_strlen( $display_name ) < 2 ) {
@@ -234,8 +270,12 @@ class Linnk_Pro_Extractor {
 		return array(
 			'display_name'         => $display_name,
 			'bio'                  => $bio,
-			'avatar_attachment_id' => $ctx['avatar_attachment_id'],
-			'avatar_url'           => $ctx['avatar_url'],
+			'avatar_attachment_id' => $classified['avatar_id'],
+			'avatar_url'           => $classified['avatar_url'],
+			'bg_attachment_id'     => $ctx['bg_attachment_id'],
+			'bg_url'               => $ctx['bg_url'],
+			'qr_attachment_id'     => $classified['qr_id'],
+			'qr_url'               => $classified['qr_url'],
 			'socials'              => $ctx['socials'],
 			'links'                => $ctx['links'],
 			'detected_email'       => $ctx['detected_email'],
@@ -254,9 +294,12 @@ class Linnk_Pro_Extractor {
 			$el_type     = isset( $el['elType'] ) ? (string) $el['elType'] : '';
 			$widget_type = isset( $el['widgetType'] ) ? (string) $el['widgetType'] : '';
 
-			// Detectar fondo oscuro en secciones/contenedores raíz
-			if ( $depth <= 1 && in_array( $el_type, array( 'section', 'container' ), true ) ) {
-				if ( ! empty( $settings['background_color'] ) && self::is_dark_hex_color( $settings['background_color'] ) ) {
+			// Detectar imagen de fondo y color oscuro en secciones, contenedores y columnas
+			if ( in_array( $el_type, array( 'section', 'container', 'column' ), true ) ) {
+				$priority = ( 'column' === $el_type ) ? $depth + 3 : $depth + 1;
+				self::extract_background_from_settings( $settings, $ctx, $priority );
+
+				if ( $depth <= 1 && ! empty( $settings['background_color'] ) && self::is_dark_hex_color( $settings['background_color'] ) ) {
 					$ctx['is_dark_bg'] = true;
 				}
 			}
@@ -271,7 +314,68 @@ class Linnk_Pro_Extractor {
 		}
 	}
 
+	private static function extract_background_from_settings( array $settings, array &$ctx, $priority ) {
+		$keys = array(
+			'background_image',
+			'background_image_mobile',
+			'background_image_tablet',
+			'background_overlay_image',
+			'background_overlay_image_mobile',
+			'background_hover_image',
+		);
+
+		foreach ( $keys as $key ) {
+			if ( ! empty( $settings[ $key ] ) && is_array( $settings[ $key ] ) ) {
+				$att_id = ! empty( $settings[ $key ]['id'] ) ? intval( $settings[ $key ]['id'] ) : 0;
+				$url    = ! empty( $settings[ $key ]['url'] ) ? trim( (string) $settings[ $key ]['url'] ) : '';
+				self::maybe_set_background( $ctx, $att_id, $url, $priority );
+			}
+		}
+
+		// Slideshow de fondo en Elementor
+		if ( ! empty( $settings['background_slideshow_gallery'] ) && is_array( $settings['background_slideshow_gallery'] ) ) {
+			$first = reset( $settings['background_slideshow_gallery'] );
+			if ( is_array( $first ) ) {
+				$att_id = ! empty( $first['id'] ) ? intval( $first['id'] ) : 0;
+				$url    = ! empty( $first['url'] ) ? trim( (string) $first['url'] ) : '';
+				self::maybe_set_background( $ctx, $att_id, $url, $priority + 1 );
+			}
+		}
+	}
+
+	private static function maybe_set_background( array &$ctx, $attachment_id, $url, $priority ) {
+		if ( $attachment_id <= 0 && '' === $url ) {
+			return;
+		}
+		if ( '' !== $url && ( 0 === stripos( $url, 'data:image/svg' ) || preg_match( '/\.svg(\?|$)/i', $url ) ) ) {
+			return;
+		}
+		if ( $priority >= $ctx['bg_priority'] && ( ! empty( $ctx['bg_attachment_id'] ) || ! empty( $ctx['bg_url'] ) ) ) {
+			return;
+		}
+
+		if ( $attachment_id <= 0 && '' !== $url ) {
+			$attachment_id = (int) attachment_url_to_postid( $url );
+		}
+		if ( $attachment_id > 0 && '' === $url ) {
+			$url = wp_get_attachment_image_url( $attachment_id, 'large' ) ?: '';
+		}
+		if ( $attachment_id <= 0 && '' === $url ) {
+			return;
+		}
+
+		$ctx['bg_attachment_id'] = (int) $attachment_id;
+		$ctx['bg_url']           = (string) $url;
+		$ctx['bg_priority']      = (int) $priority;
+	}
+
 	private static function process_elementor_widget( $widget_type, array $settings, array &$ctx ) {
+		$css_hint = trim(
+			(string) ( $settings['_css_classes'] ?? '' ) . ' ' .
+			(string) ( $settings['_element_id'] ?? '' ) . ' ' .
+			$widget_type
+		);
+
 		switch ( $widget_type ) {
 			case 'heading':
 			case 'uael-fancy-heading':
@@ -298,7 +402,7 @@ class Linnk_Pro_Extractor {
 
 			case 'text-editor':
 				if ( ! empty( $settings['editor'] ) ) {
-					self::extract_from_html( (string) $settings['editor'], $ctx );
+					self::extract_from_html( (string) $settings['editor'], $ctx, $css_hint );
 					$plain = self::clean_text( $settings['editor'] );
 					if ( '' !== $plain ) {
 						$ctx['texts'][] = $plain;
@@ -307,12 +411,24 @@ class Linnk_Pro_Extractor {
 				break;
 
 			case 'image':
-				$img_id  = ! empty( $settings['image']['id'] ) ? intval( $settings['image']['id'] ) : 0;
-				$img_url = ! empty( $settings['image']['url'] ) ? trim( (string) $settings['image']['url'] ) : '';
-				self::maybe_set_avatar( $ctx, $img_id, $img_url );
+				$img_id   = ! empty( $settings['image']['id'] ) ? intval( $settings['image']['id'] ) : 0;
+				$img_url  = ! empty( $settings['image']['url'] ) ? trim( (string) $settings['image']['url'] ) : '';
+				$caption  = ! empty( $settings['caption'] ) ? self::clean_text( $settings['caption'] ) : '';
+				$has_link = ! empty( $settings['link']['url'] ) && ( ! isset( $settings['link_to'] ) || 'custom' === $settings['link_to'] );
 
-				if ( ! empty( $settings['link']['url'] ) && ( ! isset( $settings['link_to'] ) || 'custom' === $settings['link_to'] ) ) {
-					$caption = ! empty( $settings['caption'] ) ? self::clean_text( $settings['caption'] ) : '';
+				self::add_image_candidate(
+					$ctx,
+					$img_id,
+					$img_url,
+					array(
+						'caption'  => $caption,
+						'hint'     => $css_hint,
+						'has_link' => $has_link,
+						'is_modal' => false,
+					)
+				);
+
+				if ( $has_link ) {
 					if ( '' === $caption && $img_id ) {
 						$caption = self::clean_text( get_post_meta( $img_id, '_wp_attachment_image_alt', true ) ?: get_the_title( $img_id ) );
 					}
@@ -331,11 +447,22 @@ class Linnk_Pro_Extractor {
 					$img_id  = ! empty( $settings['infobox_image']['id'] ) ? intval( $settings['infobox_image']['id'] ) : 0;
 					$img_url = ! empty( $settings['infobox_image']['url'] ) ? trim( (string) $settings['infobox_image']['url'] ) : '';
 				}
-				self::maybe_set_avatar( $ctx, $img_id, $img_url );
 
 				$title = self::clean_text( $settings['title_text'] ?? ( $settings['infobox_title'] ?? '' ) );
 				$desc  = self::clean_text( $settings['description_text'] ?? ( $settings['infobox_description'] ?? '' ) );
 				$url   = $settings['link']['url'] ?? ( $settings['infobox_text_link']['url'] ?? '' );
+
+				self::add_image_candidate(
+					$ctx,
+					$img_id,
+					$img_url,
+					array(
+						'caption'  => trim( $title . ' ' . $desc ),
+						'hint'     => $css_hint,
+						'has_link' => ! empty( $url ),
+						'is_modal' => false,
+					)
+				);
 
 				if ( ! empty( $url ) ) {
 					self::add_link( $ctx, $title, $url, $desc );
@@ -346,6 +473,37 @@ class Linnk_Pro_Extractor {
 					if ( '' !== $desc ) {
 						$ctx['texts'][] = $desc;
 					}
+				}
+				break;
+
+			case 'uael-modal-popup':
+				// UAE Modal Popup se usa muchísimo para mostrar el código QR
+				$modal_hint = trim(
+					$css_hint . ' ' .
+					self::clean_text( $settings['title'] ?? '' ) . ' ' .
+					self::clean_text( $settings['btn_text'] ?? '' ) . ' ' .
+					self::clean_text( $settings['modal_text'] ?? '' )
+				);
+
+				if ( ! empty( $settings['photo']['id'] ) || ! empty( $settings['photo']['url'] ) ) {
+					self::add_image_candidate(
+						$ctx,
+						intval( $settings['photo']['id'] ?? 0 ),
+						trim( (string) ( $settings['photo']['url'] ?? '' ) ),
+						array(
+							'caption'  => $modal_hint,
+							'hint'     => $modal_hint,
+							'has_link' => false,
+							'is_modal' => true,
+						)
+					);
+				}
+
+				if ( ! empty( $settings['ct_content'] ) ) {
+					self::extract_from_html( (string) $settings['ct_content'], $ctx, $modal_hint, true );
+				}
+				if ( ! empty( $settings['content'] ) && is_string( $settings['content'] ) ) {
+					self::extract_from_html( (string) $settings['content'], $ctx, $modal_hint, true );
 				}
 				break;
 
@@ -416,6 +574,14 @@ class Linnk_Pro_Extractor {
 				break;
 
 			case 'call-to-action':
+				if ( ! empty( $settings['bg_image']['id'] ) || ! empty( $settings['bg_image']['url'] ) ) {
+					self::maybe_set_background(
+						$ctx,
+						intval( $settings['bg_image']['id'] ?? 0 ),
+						trim( (string) ( $settings['bg_image']['url'] ?? '' ) ),
+						5
+					);
+				}
 				$title = self::clean_text( $settings['title'] ?? ( $settings['button'] ?? '' ) );
 				$desc  = self::clean_text( $settings['description'] ?? '' );
 				$url   = $settings['link']['url'] ?? '';
@@ -426,12 +592,11 @@ class Linnk_Pro_Extractor {
 
 			case 'html':
 				if ( ! empty( $settings['html'] ) ) {
-					self::extract_from_html( (string) $settings['html'], $ctx );
+					self::extract_from_html( (string) $settings['html'], $ctx, $css_hint );
 				}
 				break;
 
 			default:
-				// Captura genérica para widgets personalizados que tengan link.url o botones/listas
 				if ( ! empty( $settings['link']['url'] ) ) {
 					$label = self::clean_text(
 						$settings['text'] ?? ( $settings['title'] ?? ( $settings['button_text'] ?? '' ) )
@@ -439,18 +604,38 @@ class Linnk_Pro_Extractor {
 					self::add_link( $ctx, $label, $settings['link']['url'] );
 				}
 				if ( ! empty( $settings['image']['id'] ) || ! empty( $settings['image']['url'] ) ) {
-					self::maybe_set_avatar(
+					self::add_image_candidate(
 						$ctx,
 						intval( $settings['image']['id'] ?? 0 ),
-						trim( (string) ( $settings['image']['url'] ?? '' ) )
+						trim( (string) ( $settings['image']['url'] ?? '' ) ),
+						array(
+							'caption'  => self::clean_text( $settings['title'] ?? '' ),
+							'hint'     => $css_hint,
+							'has_link' => ! empty( $settings['link']['url'] ),
+							'is_modal' => false,
+						)
 					);
 				}
 				break;
 		}
 	}
 
-	private static function extract_from_html( $html, array &$ctx ) {
-		if ( trim( $html ) === '' || ! class_exists( 'DOMDocument' ) ) {
+	private static function extract_from_html( $html, array &$ctx, $hint = '', $is_modal = false ) {
+		if ( trim( $html ) === '' ) {
+			return;
+		}
+
+		// Detectar background-image en estilos inline
+		if ( preg_match_all( '/background(?:-image)?\s*:[^;]*url\(\s*[\'"]?([^\'"\)]+)[\'"]?\s*\)/i', $html, $bg_matches ) ) {
+			foreach ( $bg_matches[1] as $bg_src ) {
+				$bg_src = trim( html_entity_decode( $bg_src, ENT_QUOTES, 'UTF-8' ) );
+				if ( '' !== $bg_src ) {
+					self::maybe_set_background( $ctx, 0, $bg_src, 6 );
+				}
+			}
+		}
+
+		if ( ! class_exists( 'DOMDocument' ) ) {
 			return;
 		}
 
@@ -460,19 +645,29 @@ class Linnk_Pro_Extractor {
 		libxml_clear_errors();
 		libxml_use_internal_errors( $previous );
 
-		// Extraer primera imagen útil si todavía no hay avatar
-		if ( empty( $ctx['avatar_attachment_id'] ) && empty( $ctx['avatar_url'] ) ) {
-			$imgs = $dom->getElementsByTagName( 'img' );
-			foreach ( $imgs as $img ) {
-				$src = trim( (string) $img->getAttribute( 'src' ) );
-				if ( '' !== $src && 0 !== stripos( $src, 'data:image/svg' ) ) {
-					$att_id = attachment_url_to_postid( $src );
-					self::maybe_set_avatar( $ctx, $att_id, $src );
-					if ( ! empty( $ctx['avatar_url'] ) || ! empty( $ctx['avatar_attachment_id'] ) ) {
-						break;
-					}
-				}
+		// Extraer todas las imágenes <img> como candidatas
+		$imgs = $dom->getElementsByTagName( 'img' );
+		foreach ( $imgs as $img ) {
+			$src = trim( (string) $img->getAttribute( 'src' ) );
+			if ( '' === $src || 0 === stripos( $src, 'data:image/svg' ) ) {
+				continue;
 			}
+			$alt     = self::clean_text( $img->getAttribute( 'alt' ) );
+			$cls     = trim( (string) $img->getAttribute( 'class' ) . ' ' . (string) $img->getAttribute( 'id' ) );
+			$att_id  = (int) attachment_url_to_postid( $src );
+			$in_link = $img->parentNode && 'a' === strtolower( (string) $img->parentNode->nodeName );
+
+			self::add_image_candidate(
+				$ctx,
+				$att_id,
+				$src,
+				array(
+					'caption'  => $alt,
+					'hint'     => trim( $hint . ' ' . $cls ),
+					'has_link' => $in_link,
+					'is_modal' => $is_modal,
+				)
+			);
 		}
 
 		// Extraer enlaces <a>
@@ -490,22 +685,167 @@ class Linnk_Pro_Extractor {
 		}
 	}
 
-	private static function maybe_set_avatar( array &$ctx, $attachment_id, $url ) {
-		if ( ! empty( $ctx['avatar_attachment_id'] ) || ! empty( $ctx['avatar_url'] ) ) {
+	private static function add_image_candidate( array &$ctx, $attachment_id, $url, array $meta = array() ) {
+		if ( $attachment_id <= 0 && '' === $url ) {
 			return;
 		}
+		if ( '' !== $url && ( 0 === stripos( $url, 'data:image/svg' ) || preg_match( '/\.svg(\?|$)/i', $url ) ) ) {
+			return;
+		}
+
+		if ( $attachment_id <= 0 && '' !== $url ) {
+			$attachment_id = (int) attachment_url_to_postid( $url );
+		}
+		if ( $attachment_id > 0 && '' === $url ) {
+			$url = wp_get_attachment_image_url( $attachment_id, 'large' ) ?: '';
+		}
+		if ( $attachment_id <= 0 && '' === $url ) {
+			return;
+		}
+
+		$dedup_key = $attachment_id > 0 ? 'id:' . $attachment_id : 'url:' . strtolower( $url );
+		if ( isset( $ctx['seen_image_keys'][ $dedup_key ] ) ) {
+			return;
+		}
+		$ctx['seen_image_keys'][ $dedup_key ] = true;
+
+		$alt      = '';
+		$att_name = '';
+		$width    = 0;
+		$height   = 0;
+
 		if ( $attachment_id > 0 ) {
-			$ctx['avatar_attachment_id'] = (int) $attachment_id;
-			$ctx['avatar_url']           = wp_get_attachment_image_url( $attachment_id, 'large' ) ?: $url;
-			return;
-		}
-		if ( '' !== $url && 0 !== stripos( $url, 'data:image/svg' ) && ! preg_match( '/\.svg(\?|$)/i', $url ) ) {
-			$found_id = attachment_url_to_postid( $url );
-			if ( $found_id > 0 ) {
-				$ctx['avatar_attachment_id'] = (int) $found_id;
+			$alt      = self::clean_text( get_post_meta( $attachment_id, '_wp_attachment_image_alt', true ) );
+			$att_name = self::clean_text( get_the_title( $attachment_id ) );
+			$img_meta = wp_get_attachment_metadata( $attachment_id );
+			if ( is_array( $img_meta ) ) {
+				$width  = intval( $img_meta['width'] ?? 0 );
+				$height = intval( $img_meta['height'] ?? 0 );
 			}
-			$ctx['avatar_url'] = $url;
 		}
+
+		$filename = basename( (string) wp_parse_url( $url, PHP_URL_PATH ) );
+		$search   = strtolower(
+			remove_accents(
+				trim(
+					$filename . ' ' .
+					$alt . ' ' .
+					$att_name . ' ' .
+					( $meta['caption'] ?? '' ) . ' ' .
+					( $meta['hint'] ?? '' )
+				)
+			)
+		);
+
+		$is_explicit_qr = (bool) preg_match( '/(^|[^a-z0-9])(qr|qrcode|codigo[\s_-]*qr|escanea|scan)([^a-z0-9]|$)/i', $search )
+			|| strpos( $search, 'qrcode' ) !== false
+			|| strpos( $search, 'qr-' ) !== false
+			|| strpos( $search, '_qr' ) !== false
+			|| strpos( $search, '-qr' ) !== false
+			|| ! empty( $meta['is_modal'] );
+
+		$is_square = ( $width > 0 && $height > 0 )
+			? ( ( $width / $height ) >= 0.85 && ( $width / $height ) <= 1.15 )
+			: false;
+
+		$ctx['image_candidates'][] = array(
+			'attachment_id'  => (int) $attachment_id,
+			'url'            => (string) $url,
+			'has_link'       => ! empty( $meta['has_link'] ),
+			'is_modal'       => ! empty( $meta['is_modal'] ),
+			'is_explicit_qr' => $is_explicit_qr,
+			'is_square'      => $is_square,
+		);
+	}
+
+	/**
+	 * Clasifica las imágenes recolectadas en: Foto de perfil (avatar) e Imagen de QR.
+	 */
+	private static function classify_images( array $candidates, WP_Post $post, $bg_id, $bg_url ) {
+		$avatar_id  = 0;
+		$avatar_url = '';
+		$qr_id      = 0;
+		$qr_url     = '';
+
+		// Excluir la imagen de fondo para no duplicarla como avatar o QR
+		$filtered = array();
+		foreach ( $candidates as $c ) {
+			$same_bg = ( $bg_id > 0 && $c['attachment_id'] === $bg_id )
+				|| ( '' !== $bg_url && strtolower( $c['url'] ) === strtolower( $bg_url ) );
+			if ( ! $same_bg ) {
+				$filtered[] = $c;
+			}
+		}
+
+		// 1. Buscar QR explícito (por nombre de archivo, alt, clase CSS o estar dentro de un modal)
+		$qr_index = -1;
+		foreach ( $filtered as $idx => $c ) {
+			if ( $c['is_explicit_qr'] ) {
+				$qr_index = $idx;
+				$qr_id    = $c['attachment_id'];
+				$qr_url   = $c['url'];
+				break;
+			}
+		}
+
+		// 2. Elegir Avatar: primera imagen que NO sea el QR explícito
+		$avatar_index = -1;
+		foreach ( $filtered as $idx => $c ) {
+			if ( $idx === $qr_index ) {
+				continue;
+			}
+			$avatar_index = $idx;
+			$avatar_id    = $c['attachment_id'];
+			$avatar_url   = $c['url'];
+			break;
+		}
+
+		// Fallback de avatar: Imagen destacada de WordPress
+		if ( 0 === $avatar_id && '' === $avatar_url ) {
+			$thumb_id = get_post_thumbnail_id( $post->ID );
+			if ( $thumb_id && (int) $thumb_id !== (int) $bg_id && (int) $thumb_id !== (int) $qr_id ) {
+				$avatar_id  = (int) $thumb_id;
+				$avatar_url = wp_get_attachment_image_url( $thumb_id, 'large' ) ?: '';
+			}
+		}
+
+		// 3. Si aún no hay QR explícito, buscar otra imagen distinta al avatar (priorizando última imagen cuadrada sin enlace)
+		if ( 0 === $qr_id && '' === $qr_url && count( $filtered ) >= 2 ) {
+			$remaining = array();
+			foreach ( $filtered as $idx => $c ) {
+				if ( $idx === $avatar_index ) {
+					continue;
+				}
+				$remaining[] = $c;
+			}
+
+			// Primero: última imagen cuadrada sin enlace externo
+			for ( $i = count( $remaining ) - 1; $i >= 0; $i-- ) {
+				if ( $remaining[ $i ]['is_square'] && ! $remaining[ $i ]['has_link'] ) {
+					$qr_id  = $remaining[ $i ]['attachment_id'];
+					$qr_url = $remaining[ $i ]['url'];
+					break;
+				}
+			}
+
+			// Segundo: última imagen sin enlace externo (muchos QRs no tienen metadatos de tamaño en WP o son rectangulares con texto "Escanéame")
+			if ( 0 === $qr_id && '' === $qr_url ) {
+				for ( $i = count( $remaining ) - 1; $i >= 0; $i-- ) {
+					if ( ! $remaining[ $i ]['has_link'] ) {
+						$qr_id  = $remaining[ $i ]['attachment_id'];
+						$qr_url = $remaining[ $i ]['url'];
+						break;
+					}
+				}
+			}
+		}
+
+		return array(
+			'avatar_id'  => $avatar_id,
+			'avatar_url' => $avatar_url,
+			'qr_id'      => $qr_id,
+			'qr_url'     => $qr_url,
+		);
 	}
 
 	private static function normalize_url( $raw ) {
@@ -522,7 +862,6 @@ class Linnk_Pro_Extractor {
 		if ( 0 === strpos( $url, '//' ) ) {
 			return 'https:' . $url;
 		}
-		// Evitar rutas relativas internas de WP que no son URLs externas
 		if ( 0 === strpos( $url, '/' ) ) {
 			return '';
 		}
@@ -562,7 +901,6 @@ class Linnk_Pro_Extractor {
 			return;
 		}
 
-		// Ignorar enlaces hacia la misma página de WP o wp-admin
 		$normalized_check = strtolower( untrailingslashit( $url ) );
 		if ( '' !== $ctx['page_url'] && $normalized_check === strtolower( $ctx['page_url'] ) ) {
 			return;
@@ -697,12 +1035,19 @@ class Linnk_Pro_Extractor {
 	}
 
 	/**
-	 * Convierte la foto del perfil a un Data URL JPEG 256x256 embebido (recorte cuadrado centrado).
+	 * Lee y embebe una imagen en Base64 según su rol:
+	 * - 'avatar':     recorte cuadrado 256x256 JPEG (84%)
+	 * - 'background': proporcional máx. 1080px JPEG (78%)
+	 * - 'qr':         proporcional máx. 420px PNG (nítido para escaneo)
 	 */
-	private static function resolve_embedded_avatar( $attachment_id, $url ) {
+	private static function resolve_embedded_image( $attachment_id, $url, $kind ) {
+		if ( $attachment_id <= 0 && '' === trim( (string) $url ) ) {
+			return '';
+		}
+
 		$binary = '';
 
-		// 1. Leer archivo local desde el attachment_id
+		// 1. Leer archivo local desde attachment_id
 		if ( $attachment_id > 0 ) {
 			$file_path = get_attached_file( $attachment_id );
 			if ( $file_path && file_exists( $file_path ) && is_readable( $file_path ) ) {
@@ -722,14 +1067,9 @@ class Linnk_Pro_Extractor {
 			}
 		}
 
-		// 3. Descargar si es URL externa o no se encontró en disco
+		// 3. Descargar si es URL externa
 		if ( '' === $binary && '' !== $url && preg_match( '#^https?://#i', $url ) ) {
-			$res = wp_remote_get(
-				$url,
-				array(
-					'timeout' => 12,
-				)
-			);
+			$res = wp_remote_get( $url, array( 'timeout' => 12 ) );
 			if ( ! is_wp_error( $res ) && 200 === wp_remote_retrieve_response_code( $res ) ) {
 				$binary = (string) wp_remote_retrieve_body( $res );
 			}
@@ -739,37 +1079,79 @@ class Linnk_Pro_Extractor {
 			return preg_match( '#^https?://#i', (string) $url ) ? (string) $url : '';
 		}
 
-		// Redimensionar y recortar cuadrado 256x256 JPEG con GD
-		if ( function_exists( 'imagecreatefromstring' ) && function_exists( 'imagecreatetruecolor' ) && function_exists( 'imagejpeg' ) ) {
+		// Redimensionar con GD según el tipo de imagen
+		if ( function_exists( 'imagecreatefromstring' ) && function_exists( 'imagecreatetruecolor' ) ) {
 			$src = @imagecreatefromstring( $binary );
 			if ( $src ) {
-				$w    = imagesx( $src );
-				$h    = imagesy( $src );
-				$min  = min( $w, $h );
-				$sx   = (int) floor( ( $w - $min ) / 2 );
-				$sy   = (int) floor( ( $h - $min ) / 2 );
-				$size = 256;
+				$w = imagesx( $src );
+				$h = imagesy( $src );
 
-				$dst   = imagecreatetruecolor( $size, $size );
-				$white = imagecolorallocate( $dst, 255, 255, 255 );
-				imagefill( $dst, 0, 0, $white );
-				imagecopyresampled( $dst, $src, 0, 0, $sx, $sy, $size, $size, $min, $min );
+				if ( 'avatar' === $kind && function_exists( 'imagejpeg' ) ) {
+					$min   = min( $w, $h );
+					$sx    = (int) floor( ( $w - $min ) / 2 );
+					$sy    = (int) floor( ( $h - $min ) / 2 );
+					$size  = 256;
+					$dst   = imagecreatetruecolor( $size, $size );
+					$white = imagecolorallocate( $dst, 255, 255, 255 );
+					imagefill( $dst, 0, 0, $white );
+					imagecopyresampled( $dst, $src, 0, 0, $sx, $sy, $size, $size, $min, $min );
 
-				ob_start();
-				imagejpeg( $dst, null, 84 );
-				$jpeg_bytes = ob_get_clean();
+					ob_start();
+					imagejpeg( $dst, null, 84 );
+					$bytes = ob_get_clean();
+					imagedestroy( $src );
+					imagedestroy( $dst );
 
-				imagedestroy( $src );
-				imagedestroy( $dst );
+					if ( ! empty( $bytes ) ) {
+						return 'data:image/jpeg;base64,' . base64_encode( $bytes );
+					}
+				} elseif ( 'background' === $kind && function_exists( 'imagejpeg' ) ) {
+					$max_dim = 1080;
+					$scale   = min( 1, $max_dim / max( 1, max( $w, $h ) ) );
+					$nw      = max( 1, (int) round( $w * $scale ) );
+					$nh      = max( 1, (int) round( $h * $scale ) );
+					$dst     = imagecreatetruecolor( $nw, $nh );
+					$dark    = imagecolorallocate( $dst, 15, 23, 42 );
+					imagefill( $dst, 0, 0, $dark );
+					imagecopyresampled( $dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h );
 
-				if ( ! empty( $jpeg_bytes ) ) {
-					return 'data:image/jpeg;base64,' . base64_encode( $jpeg_bytes );
+					ob_start();
+					imagejpeg( $dst, null, 78 );
+					$bytes = ob_get_clean();
+					imagedestroy( $src );
+					imagedestroy( $dst );
+
+					if ( ! empty( $bytes ) ) {
+						return 'data:image/jpeg;base64,' . base64_encode( $bytes );
+					}
+				} elseif ( 'qr' === $kind && function_exists( 'imagepng' ) ) {
+					$max_dim = 420;
+					$scale   = min( 1, $max_dim / max( 1, max( $w, $h ) ) );
+					$nw      = max( 1, (int) round( $w * $scale ) );
+					$nh      = max( 1, (int) round( $h * $scale ) );
+					$dst     = imagecreatetruecolor( $nw, $nh );
+					$white   = imagecolorallocate( $dst, 255, 255, 255 );
+					imagefill( $dst, 0, 0, $white );
+					imagecopyresampled( $dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h );
+
+					ob_start();
+					imagepng( $dst, null, 6 );
+					$bytes = ob_get_clean();
+					imagedestroy( $src );
+					imagedestroy( $dst );
+
+					if ( ! empty( $bytes ) ) {
+						return 'data:image/png;base64,' . base64_encode( $bytes );
+					}
+				} else {
+					imagedestroy( $src );
 				}
 			}
 		}
 
-		// Fallback sin GD: embeber si pesa <= 350 KB y es imagen raster válida
-		if ( strlen( $binary ) <= 350000 ) {
+		// Fallback sin GD
+		$max_raw = ( 'avatar' === $kind ) ? 350000 : 1000000;
+		if ( strlen( $binary ) <= $max_raw ) {
 			$info = @getimagesizefromstring( $binary );
 			if ( ! empty( $info['mime'] ) && in_array( $info['mime'], array( 'image/jpeg', 'image/png', 'image/webp', 'image/gif' ), true ) ) {
 				return 'data:' . $info['mime'] . ';base64,' . base64_encode( $binary );

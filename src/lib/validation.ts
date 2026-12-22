@@ -111,11 +111,11 @@ export function isValidSafeUrl(raw: string): boolean {
   }
 }
 
-export function isValidAvatarUrl(raw: string): boolean {
+export function isValidAvatarUrl(raw: string, maxDataLength = 500000): boolean {
   const trimmed = raw.trim();
   if (!trimmed) return true;
   if (SAFE_DATA_IMAGE_REGEX.test(trimmed)) {
-    return trimmed.length <= 500000;
+    return trimmed.length <= maxDataLength;
   }
   if (trimmed.length > 2000) return false;
   try {
@@ -124,6 +124,10 @@ export function isValidAvatarUrl(raw: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function isValidMediaImageUrl(raw: string): boolean {
+  return isValidAvatarUrl(raw, 1500000);
 }
 
 const safeLinkUrlSchema = z
@@ -185,8 +189,24 @@ export const updateProfileSchema = z.object({
     .string()
     .trim()
     .max(500000)
-    .refine(isValidAvatarUrl, {
+    .refine((val) => isValidAvatarUrl(val), {
       message: "La imagen de perfil debe ser una URL válida o JPG/PNG/WebP.",
+    })
+    .optional(),
+  backgroundImageUrl: z
+    .string()
+    .trim()
+    .max(1500000)
+    .refine(isValidMediaImageUrl, {
+      message: "La imagen de fondo debe ser una URL válida o JPG/PNG/WebP.",
+    })
+    .optional(),
+  qrImageUrl: z
+    .string()
+    .trim()
+    .max(1500000)
+    .refine(isValidMediaImageUrl, {
+      message: "La imagen QR debe ser una URL válida o JPG/PNG/WebP.",
     })
     .optional(),
   avatarColor: z

@@ -33,6 +33,8 @@ interface UserRow extends RowDataPacket {
   bio: string;
   avatar_url: string;
   avatar_color: string;
+  background_image_url: string | null;
+  qr_image_url: string | null;
   theme_id: ThemeId;
   button_style: ButtonStyle;
   verified: number;
@@ -67,6 +69,10 @@ interface MaxOrderRow extends RowDataPacket {
 
 interface ViewsRow extends RowDataPacket {
   profile_views: number;
+}
+
+interface ColumnNameRow extends RowDataPacket {
+  COLUMN_NAME: string;
 }
 
 const globalForMysql = globalThis as typeof globalThis & {
@@ -204,6 +210,8 @@ function mapUserRow(row: UserRow): UserRecord {
     bio: row.bio,
     avatarUrl: row.avatar_url,
     avatarColor: row.avatar_color,
+    backgroundImageUrl: row.background_image_url ?? "",
+    qrImageUrl: row.qr_image_url ?? "",
     themeId: row.theme_id,
     buttonStyle: row.button_style,
     verified: Boolean(row.verified),
@@ -257,6 +265,8 @@ async function initializeSchema(pool: Pool): Promise<void> {
       bio TEXT NOT NULL,
       avatar_url MEDIUMTEXT NOT NULL,
       avatar_color VARCHAR(64) NOT NULL,
+      background_image_url MEDIUMTEXT NULL,
+      qr_image_url MEDIUMTEXT NULL,
       theme_id VARCHAR(32) NOT NULL DEFAULT 'minimal',
       button_style VARCHAR(32) NOT NULL DEFAULT 'rounded',
       verified TINYINT(1) NOT NULL DEFAULT 0,
@@ -268,6 +278,25 @@ async function initializeSchema(pool: Pool): Promise<void> {
       UNIQUE KEY uq_users_username (username)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
+
+  // Migración segura de columnas nuevas en instalaciones existentes de MySQL/MariaDB
+  const [colRows] = await pool.query<ColumnNameRow[]>(
+    `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users'`
+  );
+  const existingCols = new Set(
+    colRows.map((c) => String(c.COLUMN_NAME).toLowerCase())
+  );
+  if (!existingCols.has("background_image_url")) {
+    await pool.query(
+      "ALTER TABLE users ADD COLUMN background_image_url MEDIUMTEXT NULL"
+    );
+  }
+  if (!existingCols.has("qr_image_url")) {
+    await pool.query(
+      "ALTER TABLE users ADD COLUMN qr_image_url MEDIUMTEXT NULL"
+    );
+  }
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS links (
@@ -438,6 +467,8 @@ export class MysqlLinnkRepository implements LinnkRepository {
       bio: "¡Hola! Aquí encuentras todos mis enlaces importantes.",
       avatarUrl: "",
       avatarColor: "from-violet-500 to-fuchsia-500",
+      backgroundImageUrl: "",
+      qrImageUrl: "",
       themeId: "minimal",
       buttonStyle: "rounded",
       verified: false,
@@ -560,6 +591,12 @@ export class MysqlLinnkRepository implements LinnkRepository {
         input.avatarColor !== undefined
           ? input.avatarColor
           : current.avatarColor,
+      backgroundImageUrl:
+        input.backgroundImageUrl !== undefined
+          ? input.backgroundImageUrl
+          : current.backgroundImageUrl,
+      qrImageUrl:
+        input.qrImageUrl !== undefined ? input.qrImageUrl : current.qrImageUrl,
       themeId: input.themeId ?? current.themeId,
       buttonStyle: input.buttonStyle ?? current.buttonStyle,
       socials: input.socials !== undefined ? input.socials : current.socials,
@@ -574,6 +611,8 @@ export class MysqlLinnkRepository implements LinnkRepository {
           bio = ?,
           avatar_url = ?,
           avatar_color = ?,
+          background_image_url = ?,
+          qr_image_url = ?,
           theme_id = ?,
           button_style = ?,
           socials_json = ?,
@@ -585,6 +624,8 @@ export class MysqlLinnkRepository implements LinnkRepository {
           updated.bio,
           updated.avatarUrl,
           updated.avatarColor,
+          updated.backgroundImageUrl,
+          updated.qrImageUrl,
           updated.themeId,
           updated.buttonStyle,
           JSON.stringify(updated.socials),
@@ -866,6 +907,9 @@ export class MysqlLinnkRepository implements LinnkRepository {
           bio: input.bio,
           avatarUrl: input.avatarUrl || existing.avatarUrl,
           avatarColor: input.avatarColor || existing.avatarColor,
+          backgroundImageUrl:
+            input.backgroundImageUrl || existing.backgroundImageUrl || "",
+          qrImageUrl: input.qrImageUrl || existing.qrImageUrl || "",
           themeId: input.themeId,
           buttonStyle: input.buttonStyle,
           socials: input.socials,
@@ -878,6 +922,8 @@ export class MysqlLinnkRepository implements LinnkRepository {
             bio = ?,
             avatar_url = ?,
             avatar_color = ?,
+            background_image_url = ?,
+            qr_image_url = ?,
             theme_id = ?,
             button_style = ?,
             socials_json = ?,
@@ -888,6 +934,8 @@ export class MysqlLinnkRepository implements LinnkRepository {
             updated.bio,
             updated.avatarUrl,
             updated.avatarColor,
+            updated.backgroundImageUrl,
+            updated.qrImageUrl,
             updated.themeId,
             updated.buttonStyle,
             JSON.stringify(updated.socials),
@@ -956,6 +1004,8 @@ export class MysqlLinnkRepository implements LinnkRepository {
         bio: input.bio,
         avatarUrl: input.avatarUrl,
         avatarColor: input.avatarColor,
+        backgroundImageUrl: input.backgroundImageUrl,
+        qrImageUrl: input.qrImageUrl,
         themeId: input.themeId,
         buttonStyle: input.buttonStyle,
         verified: false,
@@ -968,9 +1018,10 @@ export class MysqlLinnkRepository implements LinnkRepository {
       await conn.execute(
         `INSERT INTO users (
           id, email, password_hash, username, display_name, bio,
-          avatar_url, avatar_color, theme_id, button_style, verified,
+          avatar_url, avatar_color, background_image_url, qr_image_url,
+          theme_id, button_style, verified,
           socials_json, profile_views, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           user.id,
           user.email,
@@ -980,6 +1031,8 @@ export class MysqlLinnkRepository implements LinnkRepository {
           user.bio,
           user.avatarUrl,
           user.avatarColor,
+          user.backgroundImageUrl,
+          user.qrImageUrl,
           user.themeId,
           user.buttonStyle,
           0,

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: linnk.pro Migrator (Elementor -> linnk.pro)
  * Description: Migra páginas de perfiles creadas en WordPress / Elementor / UAE (con fotos embebidas, bios, redes sociales y enlaces) hacia la nueva plataforma linnk.pro.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: linnk.pro
  * Requires at least: 5.8
  * Requires PHP: 7.4
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LINNK_MIGRATOR_VERSION', '1.0.0' );
+define( 'LINNK_MIGRATOR_VERSION', '1.1.0' );
 define( 'LINNK_MIGRATOR_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LINNK_MIGRATOR_URL', plugin_dir_url( __FILE__ ) );
 
@@ -122,7 +122,7 @@ class Linnk_Pro_Migrator_Plugin {
 				<div>
 					<h1>Migrador WordPress / Elementor &rarr; linnk.pro</h1>
 					<p class="linnk-subtitle">
-						Extrae automáticamente fotos de perfil (embebidas en Base64 256&times;256 para que no dependan de WordPress), nombres, biografías, redes sociales y botones de Elementor / UAE.
+						Extrae automáticamente foto de perfil, imagen de fondo, imagen QR (embebidas en Base64 para no depender de WordPress), nombres, biografías, redes sociales y botones de Elementor / UAE.
 					</p>
 				</div>
 				<span class="linnk-badge">v<?php echo esc_html( LINNK_MIGRATOR_VERSION ); ?></span>
@@ -255,7 +255,7 @@ class Linnk_Pro_Migrator_Plugin {
 					<div class="linnk-checks">
 						<label>
 							<input type="checkbox" id="lm-embed-images" <?php checked( $settings['embed_images'], 1 ); ?> />
-							<span><strong>Embeber fotos en Base64 (256&times;256 JPEG)</strong> — recomendado para que las fotos sigan funcionando cuando apagues WordPress.</span>
+							<span><strong>Embeber foto de perfil, fondo y QR en Base64</strong> — recomendado para que todas las imágenes sigan funcionando cuando apagues WordPress.</span>
 						</label>
 						<label>
 							<input type="checkbox" id="lm-auto-dark" <?php checked( $settings['auto_theme_dark'], 1 ); ?> />
@@ -325,12 +325,14 @@ class Linnk_Pro_Migrator_Plugin {
 							<tr>
 								<th class="check-column"><input type="checkbox" id="lm-check-all-top" /></th>
 								<th style="width:54px;">Foto</th>
+								<th style="width:56px;">Fondo</th>
+								<th style="width:52px;">QR</th>
 								<th>Slug (URL destino)</th>
 								<th>Nombre detectado</th>
-								<th style="width:90px;">Enlaces</th>
-								<th style="width:80px;">Redes</th>
-								<th style="width:110px;">Estado</th>
-								<th style="width:100px;">Acción</th>
+								<th style="width:80px;">Enlaces</th>
+								<th style="width:70px;">Redes</th>
+								<th style="width:105px;">Estado</th>
+								<th style="width:95px;">Acción</th>
 							</tr>
 						</thead>
 						<tbody id="lm-pages-tbody"></tbody>

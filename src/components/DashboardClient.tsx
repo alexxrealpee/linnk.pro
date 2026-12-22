@@ -209,6 +209,8 @@ export function DashboardClient({
             <ShareTab
               username={profile.username}
               displayName={profile.displayName}
+              qrImageUrl={profile.qrImageUrl}
+              onProfileChange={setProfile}
               onNotify={notify}
             />
           )}

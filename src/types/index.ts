@@ -50,6 +50,8 @@ export interface UserRecord {
   bio: string;
   avatarUrl: string;
   avatarColor: string;
+  backgroundImageUrl: string;
+  qrImageUrl: string;
   themeId: ThemeId;
   buttonStyle: ButtonStyle;
   verified: boolean;
@@ -66,6 +68,8 @@ export interface PublicProfile {
   bio: string;
   avatarUrl: string;
   avatarColor: string;
+  backgroundImageUrl: string;
+  qrImageUrl: string;
   themeId: ThemeId;
   buttonStyle: ButtonStyle;
   verified: boolean;

@@ -26,6 +26,8 @@ const FALLBACK_PREVIEW: PublicProfile = {
   bio: "Creador digital y diseñador de producto. Todos mis proyectos, redes y recursos en un solo enlace.",
   avatarUrl: "",
   avatarColor: "from-violet-500 to-fuchsia-500",
+  backgroundImageUrl: "",
+  qrImageUrl: "",
   themeId: "aurora",
   buttonStyle: "pill",
   verified: true,

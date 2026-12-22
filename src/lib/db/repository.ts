@@ -26,6 +26,8 @@ export interface UpdateProfileInput {
   bio?: string;
   avatarUrl?: string;
   avatarColor?: string;
+  backgroundImageUrl?: string;
+  qrImageUrl?: string;
   themeId?: ThemeId;
   buttonStyle?: ButtonStyle;
   socials?: SocialLink[];
@@ -67,6 +69,8 @@ export interface ImportProfileInput {
   bio: string;
   avatarUrl: string;
   avatarColor: string;
+  backgroundImageUrl: string;
+  qrImageUrl: string;
   themeId: ThemeId;
   buttonStyle: ButtonStyle;
   socials: SocialLink[];

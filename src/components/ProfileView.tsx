@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, BadgeCheck, Check, Share2 } from "lucide-react";
+import {
+  ArrowUpRight,
+  BadgeCheck,
+  Check,
+  Download,
+  QrCode,
+  Share2,
+  X,
+} from "lucide-react";
 import { SocialIcon } from "@/components/SocialIcon";
 import { getButtonClasses, THEMES } from "@/lib/themes";
 import type { PublicProfile } from "@/types";
@@ -21,9 +29,29 @@ function getInitials(name: string): string {
 
 export function ProfileView({ profile, mode = "public" }: ProfileViewProps) {
   const [copied, setCopied] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
   const theme = THEMES[profile.themeId] ?? THEMES.minimal;
   const activeLinks = profile.links.filter((l) => l.active);
   const isPreview = mode === "preview";
+  const hasCustomBg = Boolean(profile.backgroundImageUrl);
+
+  const headerTextPrimary = hasCustomBg ? "text-white drop-shadow-sm" : theme.textPrimary;
+  const headerTextSecondary = hasCustomBg ? "text-white/85 drop-shadow-xs" : theme.textSecondary;
+  const headerBadgeBg = hasCustomBg ? "bg-black/35 backdrop-blur-md" : theme.badgeBg;
+  const headerBadgeText = hasCustomBg ? "text-white" : theme.badgeText;
+  const headerSocialBg = hasCustomBg
+    ? "bg-black/35 hover:bg-black/50 backdrop-blur-md"
+    : theme.socialBg;
+  const headerSocialText = hasCustomBg ? "text-white" : theme.socialText;
+  const footerTextClass = hasCustomBg ? "text-white/80" : theme.footerText;
+
+  function handleDownloadQr() {
+    if (!profile.qrImageUrl) return;
+    const a = document.createElement("a");
+    a.href = profile.qrImageUrl;
+    a.download = `linnk-pro-${profile.username}-qr.png`;
+    a.click();
+  }
 
   function handleLinkClick(linkId: string) {
     if (isPreview) return;
@@ -67,24 +95,52 @@ export function ProfileView({ profile, mode = "public" }: ProfileViewProps) {
 
   return (
     <div
-      className={`${theme.pageBg} ${
+      className={`${hasCustomBg ? "bg-slate-950" : theme.pageBg} ${
         isPreview
           ? "min-h-full px-4 py-7"
           : "min-h-screen px-4 py-10 sm:py-14"
       } relative flex flex-col items-center transition-colors duration-300`}
+      style={
+        hasCustomBg
+          ? {
+              backgroundImage: `url("${profile.backgroundImageUrl}")`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              backgroundAttachment: isPreview ? "scroll" : "fixed",
+            }
+          : undefined
+      }
     >
+      {hasCustomBg && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/55 via-slate-950/40 to-slate-950/70"
+        />
+      )}
+
       <div
-        className={`w-full ${
+        className={`relative z-10 w-full ${
           isPreview ? "max-w-[320px]" : "max-w-[540px]"
         } flex flex-1 flex-col items-center`}
       >
-        {/* Botón compartir en la vista pública */}
+        {/* Botones superiores en la vista pública */}
         {!isPreview && (
-          <div className="mb-4 flex w-full items-center justify-end">
+          <div className="mb-4 flex w-full items-center justify-end gap-2">
+            {profile.qrImageUrl && (
+              <button
+                type="button"
+                onClick={() => setQrModalOpen(true)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium backdrop-blur-md transition cursor-pointer ${headerSocialBg} ${headerSocialText}`}
+                aria-label="Ver código QR"
+              >
+                <QrCode size={14} />
+                QR
+              </button>
+            )}
             <button
               type="button"
               onClick={handleShare}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium backdrop-blur-md transition ${theme.socialBg} ${theme.socialText}`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium backdrop-blur-md transition cursor-pointer ${headerSocialBg} ${headerSocialText}`}
               aria-label="Compartir perfil"
             >
               {copied ? <Check size={14} /> : <Share2 size={14} />}
@@ -118,7 +174,7 @@ export function ProfileView({ profile, mode = "public" }: ProfileViewProps) {
           <h1
             className={`inline-flex items-center gap-1.5 font-bold tracking-tight ${
               isPreview ? "text-lg" : "text-2xl"
-            } ${theme.textPrimary}`}
+            } ${headerTextPrimary}`}
           >
             <span>{profile.displayName || "Tu Nombre"}</span>
             {profile.verified && (
@@ -130,7 +186,7 @@ export function ProfileView({ profile, mode = "public" }: ProfileViewProps) {
           </h1>
 
           <p
-            className={`mt-1 text-xs font-medium ${theme.badgeText} inline-block rounded-full px-2.5 py-0.5 ${theme.badgeBg}`}
+            className={`mt-1 text-xs font-medium ${headerBadgeText} inline-block rounded-full px-2.5 py-0.5 ${headerBadgeBg}`}
           >
             linnk.pro/{profile.username}
           </p>
@@ -139,7 +195,7 @@ export function ProfileView({ profile, mode = "public" }: ProfileViewProps) {
             <p
               className={`mx-auto mt-3 max-w-md whitespace-pre-line leading-relaxed ${
                 isPreview ? "text-xs" : "text-sm"
-              } ${theme.textSecondary}`}
+              } ${headerTextSecondary}`}
             >
               {profile.bio}
             </p>
@@ -161,7 +217,7 @@ export function ProfileView({ profile, mode = "public" }: ProfileViewProps) {
                 title={social.platform}
                 className={`${
                   isPreview ? "h-8 w-8" : "h-10 w-10"
-                } inline-flex items-center justify-center rounded-full transition ${theme.socialBg} ${theme.socialText}`}
+                } inline-flex items-center justify-center rounded-full transition ${headerSocialBg} ${headerSocialText}`}
               >
                 <SocialIcon
                   platform={social.platform}
@@ -244,22 +300,96 @@ export function ProfileView({ profile, mode = "public" }: ProfileViewProps) {
           )}
         </div>
 
+        {/* Imagen QR del perfil (si tiene QR personalizado o migrado) */}
+        {profile.qrImageUrl && (
+          <div className="mt-7 flex flex-col items-center">
+            <button
+              type="button"
+              onClick={() => {
+                if (!isPreview) setQrModalOpen(true);
+              }}
+              className={`group flex flex-col items-center rounded-2xl border border-white/25 bg-white/95 p-3 shadow-lg transition ${
+                isPreview ? "cursor-default" : "hover:scale-[1.02] cursor-pointer"
+              }`}
+              title={isPreview ? "Código QR" : "Ampliar código QR"}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={profile.qrImageUrl}
+                alt={`Código QR de ${profile.displayName}`}
+                className={`${
+                  isPreview ? "h-24 w-24" : "h-36 w-36"
+                } rounded-lg object-contain`}
+              />
+              <span className="mt-1.5 text-[11px] font-semibold text-slate-600">
+                Código QR
+              </span>
+            </button>
+          </div>
+        )}
+
         {/* Footer */}
         <div className="mt-auto pt-10 text-center">
           {isPreview ? (
-            <span className={`text-[11px] font-medium ${theme.footerText}`}>
+            <span className={`text-[11px] font-medium ${footerTextClass}`}>
               Hecho con linnk.pro
             </span>
           ) : (
             <Link
               href="/register"
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition hover:opacity-100 ${theme.badgeBg} ${theme.badgeText}`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition hover:opacity-100 ${headerBadgeBg} ${headerBadgeText}`}
             >
               Crea tu propia URL en <strong>linnk.pro</strong>
             </Link>
           )}
         </div>
       </div>
+
+      {/* Modal QR ampliado */}
+      {!isPreview && qrModalOpen && profile.qrImageUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+          onClick={() => setQrModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-xs rounded-3xl bg-white p-6 text-center shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <span className="text-sm font-bold text-slate-900">
+                Código QR
+              </span>
+              <button
+                type="button"
+                onClick={() => setQrModalOpen(false)}
+                className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                aria-label="Cerrar"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="mx-auto flex items-center justify-center rounded-2xl border border-slate-200 bg-white p-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={profile.qrImageUrl}
+                alt={`Código QR de ${profile.displayName}`}
+                className="h-56 w-56 object-contain"
+              />
+            </div>
+            <p className="mt-3 text-xs font-medium text-slate-500">
+              linnk.pro/{profile.username}
+            </p>
+            <button
+              type="button"
+              onClick={handleDownloadQr}
+              className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-violet-600 cursor-pointer"
+            >
+              <Download size={14} />
+              Descargar QR
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

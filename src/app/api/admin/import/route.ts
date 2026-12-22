@@ -6,6 +6,7 @@ import { db, getActiveStorageMode } from "@/lib/db";
 import { AVATAR_GRADIENTS } from "@/lib/themes";
 import {
   isValidAvatarUrl,
+  isValidMediaImageUrl,
   isValidSafeUrl,
   isValidUsername,
   normalizeUrl,
@@ -67,6 +68,8 @@ const importBatchSchema = z.object({
         bio: z.string().max(500).optional().default(""),
         avatarUrl: z.string().max(600000).optional().default(""),
         avatarColor: z.string().max(60).optional().default(""),
+        backgroundImageUrl: z.string().max(1500000).optional().default(""),
+        qrImageUrl: z.string().max(1500000).optional().default(""),
         themeId: z.string().max(32).optional().default("minimal"),
         buttonStyle: z.string().max(32).optional().default("rounded"),
         socials: z
@@ -208,6 +211,8 @@ export async function POST(request: Request) {
       linksImported: number;
       socialsImported: number;
       hasAvatar: boolean;
+      hasBackground: boolean;
+      hasQr: boolean;
       reason?: string;
     }> = [];
 
@@ -223,6 +228,8 @@ export async function POST(request: Request) {
           linksImported: 0,
           socialsImported: 0,
           hasAvatar: false,
+          hasBackground: false,
+          hasQr: false,
           reason: usernameCheck.reason || "Nombre de usuario inválido.",
         });
         continue;
@@ -236,6 +243,14 @@ export async function POST(request: Request) {
       const avatarUrl =
         raw.avatarUrl && isValidAvatarUrl(raw.avatarUrl)
           ? raw.avatarUrl.trim()
+          : "";
+      const backgroundImageUrl =
+        raw.backgroundImageUrl && isValidMediaImageUrl(raw.backgroundImageUrl)
+          ? raw.backgroundImageUrl.trim()
+          : "";
+      const qrImageUrl =
+        raw.qrImageUrl && isValidMediaImageUrl(raw.qrImageUrl)
+          ? raw.qrImageUrl.trim()
           : "";
       const avatarColor = pickAvatarColor(cleanUsername, raw.avatarColor);
       const themeId: ThemeId = ALLOWED_THEMES.has(raw.themeId as ThemeId)
@@ -316,6 +331,8 @@ export async function POST(request: Request) {
           bio,
           avatarUrl,
           avatarColor,
+          backgroundImageUrl,
+          qrImageUrl,
           themeId,
           buttonStyle,
           socials,
@@ -334,6 +351,8 @@ export async function POST(request: Request) {
           linksImported: outcome.linksCount,
           socialsImported: socials.length,
           hasAvatar: Boolean(outcome.user.avatarUrl),
+          hasBackground: Boolean(outcome.user.backgroundImageUrl),
+          hasQr: Boolean(outcome.user.qrImageUrl),
         });
       } catch (err) {
         console.error(`[import POST] Failed for ${cleanUsername}:`, err);
@@ -345,6 +364,8 @@ export async function POST(request: Request) {
           linksImported: 0,
           socialsImported: 0,
           hasAvatar: Boolean(avatarUrl),
+          hasBackground: Boolean(backgroundImageUrl),
+          hasQr: Boolean(qrImageUrl),
           reason:
             err instanceof Error
               ? err.message

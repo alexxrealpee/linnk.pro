@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Loader2, Save, Trash2, Upload } from "lucide-react";
+import { Check, Image as ImageIcon, Loader2, Save, Trash2, Upload } from "lucide-react";
 import { SocialIcon } from "@/components/SocialIcon";
 import {
   AVATAR_GRADIENTS,
@@ -40,6 +40,9 @@ export function AppearanceTab({
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [bio, setBio] = useState(profile.bio);
   const [avatarUrl, setAvatarUrl] = useState(profile.avatarUrl);
+  const [backgroundImageUrl, setBackgroundImageUrl] = useState(
+    profile.backgroundImageUrl || ""
+  );
 
   const [socialMap, setSocialMap] = useState<Record<SocialPlatform, string>>(
     () => {
@@ -59,6 +62,8 @@ export function AppearanceTab({
       bio: string;
       avatarUrl: string;
       avatarColor: string;
+      backgroundImageUrl: string;
+      qrImageUrl: string;
       themeId: ThemeId;
       buttonStyle: ButtonStyle;
       socials: { platform: SocialPlatform; url: string }[];
@@ -92,6 +97,9 @@ export function AppearanceTab({
         }
         if (patch.avatarUrl !== undefined) {
           setAvatarUrl(data.profile.avatarUrl);
+        }
+        if (patch.backgroundImageUrl !== undefined) {
+          setBackgroundImageUrl(data.profile.backgroundImageUrl || "");
         }
         if (clearKeys && clearKeys.length > 0) {
           onClearPreviewKeys(clearKeys);
@@ -148,6 +156,50 @@ export function AppearanceTab({
       };
       img.onerror = () => {
         setError("No pudimos procesar la imagen seleccionada.");
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleBackgroundFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError("Por favor selecciona una imagen válida (JPG, PNG, WebP).");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = async () => {
+        const maxDim = 1080;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+        const previousBg = backgroundImageUrl;
+        setBackgroundImageUrl(dataUrl);
+        onPreviewPatch({ backgroundImageUrl: dataUrl });
+        const ok = await savePatch(
+          { backgroundImageUrl: dataUrl },
+          "Imagen de fondo actualizada",
+          ["backgroundImageUrl"]
+        );
+        if (!ok) {
+          setBackgroundImageUrl(previousBg);
+          onClearPreviewKeys(["backgroundImageUrl"]);
+        }
+      };
+      img.onerror = () => {
+        setError("No pudimos procesar la imagen de fondo seleccionada.");
       };
       img.src = String(reader.result);
     };
@@ -423,6 +475,68 @@ export function AppearanceTab({
               </button>
             );
           })}
+        </div>
+
+        {/* Imagen de fondo personalizada */}
+        <div className="mt-6 border-t border-slate-100 pt-5">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            Imagen de fondo personalizada
+          </h4>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Opcional. Se superpone al fondo del tema en tu página pública.
+          </p>
+
+          <div className="mt-3 flex flex-wrap items-center gap-4">
+            <div className="flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+              {backgroundImageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={backgroundImageUrl}
+                  alt="Fondo actual"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <ImageIcon size={20} className="text-slate-400" />
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-violet-600 cursor-pointer">
+                <Upload size={14} />
+                {backgroundImageUrl ? "Cambiar fondo" : "Subir imagen de fondo"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleBackgroundFileUpload}
+                  className="hidden"
+                />
+              </label>
+
+              {backgroundImageUrl && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const prevBg = backgroundImageUrl;
+                    setBackgroundImageUrl("");
+                    onPreviewPatch({ backgroundImageUrl: "" });
+                    const ok = await savePatch(
+                      { backgroundImageUrl: "" },
+                      "Imagen de fondo eliminada",
+                      ["backgroundImageUrl"]
+                    );
+                    if (!ok) {
+                      setBackgroundImageUrl(prevBg);
+                      onClearPreviewKeys(["backgroundImageUrl"]);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                >
+                  <Trash2 size={13} />
+                  Quitar fondo
+                </button>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Estilo de botones */}

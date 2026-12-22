@@ -72,6 +72,8 @@ export async function PATCH(request: Request) {
       bio: data.bio,
       avatarUrl: data.avatarUrl,
       avatarColor: data.avatarColor,
+      backgroundImageUrl: data.backgroundImageUrl,
+      qrImageUrl: data.qrImageUrl,
       themeId: data.themeId,
       buttonStyle: data.buttonStyle,
       socials: cleanSocials,

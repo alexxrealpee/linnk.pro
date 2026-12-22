@@ -137,6 +137,8 @@ export class JsonLinnkRepository implements LinnkRepository {
         bio: "¡Hola! Aquí encuentras todos mis enlaces importantes.",
         avatarUrl: "",
         avatarColor: "from-violet-500 to-fuchsia-500",
+        backgroundImageUrl: "",
+        qrImageUrl: "",
         themeId: "minimal",
         buttonStyle: "rounded",
         verified: false,
@@ -206,6 +208,14 @@ export class JsonLinnkRepository implements LinnkRepository {
           input.avatarColor !== undefined
             ? input.avatarColor
             : current.avatarColor,
+        backgroundImageUrl:
+          input.backgroundImageUrl !== undefined
+            ? input.backgroundImageUrl
+            : (current.backgroundImageUrl ?? ""),
+        qrImageUrl:
+          input.qrImageUrl !== undefined
+            ? input.qrImageUrl
+            : (current.qrImageUrl ?? ""),
         themeId: input.themeId ?? current.themeId,
         buttonStyle: input.buttonStyle ?? current.buttonStyle,
         socials: input.socials !== undefined ? input.socials : current.socials,
@@ -377,6 +387,9 @@ export class JsonLinnkRepository implements LinnkRepository {
           bio: input.bio,
           avatarUrl: input.avatarUrl || existing.avatarUrl,
           avatarColor: input.avatarColor || existing.avatarColor,
+          backgroundImageUrl:
+            input.backgroundImageUrl || existing.backgroundImageUrl || "",
+          qrImageUrl: input.qrImageUrl || existing.qrImageUrl || "",
           themeId: input.themeId,
           buttonStyle: input.buttonStyle,
           socials: input.socials,
@@ -427,6 +440,8 @@ export class JsonLinnkRepository implements LinnkRepository {
         bio: input.bio,
         avatarUrl: input.avatarUrl,
         avatarColor: input.avatarColor,
+        backgroundImageUrl: input.backgroundImageUrl,
+        qrImageUrl: input.qrImageUrl,
         themeId: input.themeId,
         buttonStyle: input.buttonStyle,
         verified: false,
