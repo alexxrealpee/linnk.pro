@@ -2,6 +2,8 @@ import crypto from "crypto";
 import { cookies } from "next/headers";
 
 export const SESSION_COOKIE_NAME = "linnk_session";
+export const OAUTH_STATE_COOKIE_NAME = "linnk_oauth_state";
+export const GOOGLE_PENDING_COOKIE_NAME = "linnk_google_pending";
 
 const globalForAuth = globalThis as typeof globalThis & {
   __linnkEphemeralSecret?: string;
@@ -30,6 +32,44 @@ function getSecret(): string {
   return "linnk-pro-dev-secret-local-only";
 }
 
+function isSecureCookieEnv(): boolean {
+  return (
+    process.env.COOKIE_SECURE === "true" ||
+    (process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ?? false)
+  );
+}
+
+export function isGoogleAuthConfigured(): boolean {
+  return Boolean(
+    process.env.GOOGLE_CLIENT_ID?.trim() &&
+      process.env.GOOGLE_CLIENT_SECRET?.trim()
+  );
+}
+
+export function getRequestOrigin(request: Request): string {
+  const forwardedHost = request.headers
+    .get("x-forwarded-host")
+    ?.split(",")[0]
+    ?.trim();
+  const host = forwardedHost || request.headers.get("host")?.trim();
+  const forwardedProto = request.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim();
+
+  if (host) {
+    const isLocal =
+      host.startsWith("localhost") || host.startsWith("127.0.0.1");
+    const proto = forwardedProto || (isLocal ? "http" : "https");
+    return `${proto}://${host}`;
+  }
+
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
+  if (configured) return configured;
+
+  return new URL(request.url).origin;
+}
+
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
   const derived = crypto.scryptSync(password, salt, 64).toString("hex");
@@ -45,16 +85,7 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   return crypto.timingSafeEqual(derived, keyBuf);
 }
 
-interface SessionPayload {
-  userId: string;
-  exp: number;
-}
-
-export function signSessionToken(userId: string): string {
-  const payload: SessionPayload = {
-    userId,
-    exp: Date.now() + 1000 * 60 * 60 * 24 * 14, // 14 días
-  };
+function signPayload<T extends { exp: number }>(payload: T): string {
   const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const sig = crypto
     .createHmac("sha256", getSecret())
@@ -63,7 +94,7 @@ export function signSessionToken(userId: string): string {
   return `${encoded}.${sig}`;
 }
 
-export function verifySessionToken(token: string): SessionPayload | null {
+function verifyPayload<T extends { exp: number }>(token: string): T | null {
   const parts = token.split(".");
   if (parts.length !== 2) return null;
   const [encoded, sig] = parts;
@@ -80,25 +111,42 @@ export function verifySessionToken(token: string): SessionPayload | null {
   try {
     const payload = JSON.parse(
       Buffer.from(encoded, "base64url").toString("utf8")
-    ) as SessionPayload;
-    if (!payload.userId || payload.exp < Date.now()) return null;
+    ) as T;
+    if (!payload || typeof payload.exp !== "number" || payload.exp < Date.now()) {
+      return null;
+    }
     return payload;
   } catch {
     return null;
   }
 }
 
+interface SessionPayload {
+  userId: string;
+  exp: number;
+}
+
+export function signSessionToken(userId: string): string {
+  return signPayload<SessionPayload>({
+    userId,
+    exp: Date.now() + 1000 * 60 * 60 * 24 * 14, // 14 días
+  });
+}
+
+export function verifySessionToken(token: string): SessionPayload | null {
+  const payload = verifyPayload<SessionPayload>(token);
+  if (!payload?.userId) return null;
+  return payload;
+}
+
 export async function setSessionCookie(userId: string): Promise<void> {
   const token = signSessionToken(userId);
   const cookieStore = await cookies();
-  const isHttps =
-    process.env.COOKIE_SECURE === "true" ||
-    (process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ?? false);
 
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: isHttps,
+    secure: isSecureCookieEnv(),
     path: "/",
     maxAge: 60 * 60 * 24 * 14,
   });
@@ -115,4 +163,77 @@ export async function getSessionUserId(): Promise<string | null> {
   if (!token) return null;
   const payload = verifySessionToken(token);
   return payload?.userId ?? null;
+}
+
+export interface OAuthStatePayload {
+  state: string;
+  intent: "publish" | "login";
+  redirectUri: string;
+  exp: number;
+}
+
+export async function setOAuthStateCookie(
+  data: Omit<OAuthStatePayload, "exp">
+): Promise<void> {
+  const token = signPayload<OAuthStatePayload>({
+    ...data,
+    exp: Date.now() + 1000 * 60 * 10,
+  });
+  const cookieStore = await cookies();
+  cookieStore.set(OAUTH_STATE_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isSecureCookieEnv(),
+    path: "/",
+    maxAge: 60 * 10,
+  });
+}
+
+export async function getOAuthStatePayload(): Promise<OAuthStatePayload | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(OAUTH_STATE_COOKIE_NAME)?.value;
+  if (!token) return null;
+  return verifyPayload<OAuthStatePayload>(token);
+}
+
+export async function clearOAuthStateCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(OAUTH_STATE_COOKIE_NAME);
+}
+
+export interface GooglePendingPayload {
+  email: string;
+  name: string;
+  picture: string;
+  sub: string;
+  exp: number;
+}
+
+export async function setGooglePendingCookie(
+  data: Omit<GooglePendingPayload, "exp">
+): Promise<void> {
+  const token = signPayload<GooglePendingPayload>({
+    ...data,
+    exp: Date.now() + 1000 * 60 * 20,
+  });
+  const cookieStore = await cookies();
+  cookieStore.set(GOOGLE_PENDING_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isSecureCookieEnv(),
+    path: "/",
+    maxAge: 60 * 20,
+  });
+}
+
+export async function getGooglePendingPayload(): Promise<GooglePendingPayload | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(GOOGLE_PENDING_COOKIE_NAME)?.value;
+  if (!token) return null;
+  return verifyPayload<GooglePendingPayload>(token);
+}
+
+export async function clearGooglePendingCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(GOOGLE_PENDING_COOKIE_NAME);
 }

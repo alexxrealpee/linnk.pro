@@ -12,7 +12,11 @@ import {
   X,
 } from "lucide-react";
 import { SocialIcon } from "@/components/SocialIcon";
-import { getButtonClasses, THEMES } from "@/lib/themes";
+import {
+  getButtonClasses,
+  resolveAvatarColorClass,
+  THEMES,
+} from "@/lib/themes";
 import type { PublicProfile } from "@/types";
 
 interface ProfileViewProps {
@@ -114,7 +118,7 @@ export function ProfileView({ profile, mode = "public" }: ProfileViewProps) {
       {hasCustomBg && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/55 via-slate-950/40 to-slate-950/70"
+          className="pointer-events-none absolute inset-0 bg-black/55"
         />
       )}
 
@@ -153,9 +157,9 @@ export function ProfileView({ profile, mode = "public" }: ProfileViewProps) {
         <div
           className={`${
             isPreview ? "h-20 w-20 text-xl" : "h-24 w-24 text-2xl"
-          } relative mb-4 flex items-center justify-center overflow-hidden rounded-full bg-gradient-to-br ${
-            profile.avatarColor || "from-violet-500 to-fuchsia-500"
-          } font-bold text-white shadow-lg ring-4 ring-white/20`}
+          } relative mb-4 flex items-center justify-center overflow-hidden rounded-full ${resolveAvatarColorClass(
+            profile.avatarColor
+          )} font-semibold text-white ring-1 ring-black/10`}
         >
           {profile.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -179,8 +183,8 @@ export function ProfileView({ profile, mode = "public" }: ProfileViewProps) {
             <span>{profile.displayName || "Tu Nombre"}</span>
             {profile.verified && (
               <BadgeCheck
-                size={isPreview ? 17 : 20}
-                className="text-sky-400 shrink-0"
+                size={isPreview ? 16 : 19}
+                className="shrink-0 opacity-80"
               />
             )}
           </h1>
@@ -382,7 +386,7 @@ export function ProfileView({ profile, mode = "public" }: ProfileViewProps) {
             <button
               type="button"
               onClick={handleDownloadQr}
-              className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-violet-600 cursor-pointer"
+              className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-zinc-800 cursor-pointer"
             >
               <Download size={14} />
               Descargar QR

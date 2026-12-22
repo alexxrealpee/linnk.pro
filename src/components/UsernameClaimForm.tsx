@@ -95,7 +95,7 @@ export function UsernameClaimForm() {
 
         <button
           type="submit"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-600 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800 cursor-pointer"
         >
           Reclamar URL
           <ArrowRight size={16} />

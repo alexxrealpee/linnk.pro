@@ -136,7 +136,7 @@ export class JsonLinnkRepository implements LinnkRepository {
         displayName: input.displayName.trim(),
         bio: "¡Hola! Aquí encuentras todos mis enlaces importantes.",
         avatarUrl: "",
-        avatarColor: "from-violet-500 to-fuchsia-500",
+        avatarColor: "bg-zinc-950",
         backgroundImageUrl: "",
         qrImageUrl: "",
         themeId: "minimal",

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ProfileView } from "@/components/ProfileView";
 import { db } from "@/lib/db";
@@ -51,41 +51,38 @@ export default async function PublicProfilePage({
   if (!profile) {
     const valid = isValidUsername(clean).valid;
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-center">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 px-4 text-center text-zinc-950">
         <Link href="/" className="mb-8">
-          <BrandLogo size="lg" />
+          <BrandLogo size="md" />
         </Link>
 
-        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-900/5">
-          <div className="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-100 text-violet-600">
-            <Sparkles size={22} />
-          </div>
-          <h1 className="text-2xl font-bold text-slate-950">
+        <div className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-7">
+          <h1 className="text-xl font-semibold text-zinc-950">
             {valid
               ? `linnk.pro/${clean} está libre`
               : "Perfil no encontrado"}
           </h1>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-xs leading-relaxed text-zinc-500">
             {valid
-              ? "Nadie ha reclamado todavía esta dirección. ¡Puedes crearla ahora mismo gratis!"
+              ? "Esta dirección aún no ha sido reclamada. Créala en segundos desde el chat."
               : "Esta página no existe o la dirección no es válida."}
           </p>
 
-          <div className="mt-6 flex flex-col gap-2.5">
+          <div className="mt-6 flex flex-col gap-2">
             {valid && (
               <Link
-                href={`/register?username=${encodeURIComponent(clean)}`}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-600"
+                href="/"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-950 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-zinc-800"
               >
-                Reclamar linnk.pro/{clean}
-                <ArrowRight size={16} />
+                Crear linnk.pro/{clean}
+                <ArrowRight size={14} />
               </Link>
             )}
             <Link
               href="/"
-              className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="rounded-xl border border-zinc-200 px-5 py-2.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50"
             >
-              Volver al inicio
+              Ir al inicio
             </Link>
           </div>
         </div>

@@ -6,6 +6,7 @@ import { SocialIcon } from "@/components/SocialIcon";
 import {
   AVATAR_GRADIENTS,
   BUTTON_STYLES,
+  resolveAvatarColorClass,
   SOCIAL_PLATFORMS,
   THEME_LIST,
 } from "@/lib/themes";
@@ -257,9 +258,9 @@ export function AppearanceTab({
         {/* Avatar uploader */}
         <div className="mt-5 flex flex-wrap items-center gap-4">
           <div
-            className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br ${
-              previewProfile.avatarColor || "from-violet-500 to-fuchsia-500"
-            } text-lg font-bold text-white shadow`}
+            className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full ${resolveAvatarColorClass(
+              previewProfile.avatarColor
+            )} text-lg font-semibold text-white ring-1 ring-black/10`}
           >
             {avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -276,7 +277,7 @@ export function AppearanceTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-violet-600 cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-950 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-zinc-800 cursor-pointer">
               <Upload size={14} />
               Subir foto
               <input
@@ -319,7 +320,9 @@ export function AppearanceTab({
           </span>
           <div className="flex flex-wrap gap-2">
             {AVATAR_GRADIENTS.map((grad) => {
-              const selected = previewProfile.avatarColor === grad.className;
+              const selected =
+                resolveAvatarColorClass(previewProfile.avatarColor) ===
+                grad.className;
               return (
                 <button
                   key={grad.id}
@@ -336,11 +339,17 @@ export function AppearanceTab({
                     }
                   }}
                   title={grad.label}
-                  className={`flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br ${grad.className} text-white transition cursor-pointer ${
-                    selected ? "ring-2 ring-slate-950 ring-offset-2" : ""
+                  style={{ backgroundColor: grad.hex }}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full border border-black/10 text-white transition cursor-pointer ${
+                    selected ? "ring-2 ring-zinc-950 ring-offset-2" : ""
                   }`}
                 >
-                  {selected && <Check size={14} />}
+                  {selected && (
+                    <Check
+                      size={14}
+                      className={grad.id === "sand" ? "text-zinc-900" : "text-white"}
+                    />
+                  )}
                 </button>
               );
             })}
@@ -352,7 +361,7 @@ export function AppearanceTab({
             <label className="mb-1 block text-xs font-semibold text-slate-600">
               Tu dirección URL
             </label>
-            <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 focus-within:border-violet-500 focus-within:bg-white">
+            <div className="flex items-center rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 focus-within:border-zinc-950 focus-within:bg-white">
               <span className="select-none text-sm font-medium text-slate-400">
                 linnk.pro/
               </span>
@@ -384,7 +393,7 @@ export function AppearanceTab({
                 setDisplayName(e.target.value);
                 onPreviewPatch({ displayName: e.target.value });
               }}
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-violet-500"
+              className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-950"
             />
           </div>
 
@@ -406,7 +415,7 @@ export function AppearanceTab({
                 onPreviewPatch({ bio: e.target.value });
               }}
               placeholder="Cuéntale al mundo quién eres o qué ofreces..."
-              className="w-full resize-none rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-violet-500"
+              className="w-full resize-none rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-950"
             />
           </div>
 
@@ -414,7 +423,7 @@ export function AppearanceTab({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-violet-600 disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60 cursor-pointer"
             >
               {saving ? (
                 <Loader2 size={14} className="animate-spin" />
@@ -454,23 +463,32 @@ export function AppearanceTab({
                 }}
                 className={`group rounded-2xl border p-2 text-left transition cursor-pointer ${
                   active
-                    ? "border-violet-600 bg-violet-50/40 ring-2 ring-violet-200"
-                    : "border-slate-200 hover:border-slate-300"
+                    ? "border-zinc-950 bg-zinc-50 ring-1 ring-zinc-950"
+                    : "border-zinc-200 hover:border-zinc-300"
                 }`}
               >
                 <div
-                  className="flex h-16 flex-col items-center justify-center gap-1.5 rounded-xl p-2"
-                  style={{ background: theme.previewBg }}
+                  className="flex h-16 flex-col items-center justify-center gap-1.5 rounded-xl border border-black/5 p-2"
+                  style={{ backgroundColor: theme.previewBg }}
                 >
-                  <div className="h-3.5 w-3.5 rounded-full bg-white/85" />
-                  <div className="h-1.5 w-14 rounded-full bg-white/80" />
-                  <div className="h-1.5 w-10 rounded-full bg-white/55" />
+                  <div
+                    className="h-3.5 w-3.5 rounded-full"
+                    style={{ backgroundColor: theme.previewDot }}
+                  />
+                  <div
+                    className="h-1.5 w-14 rounded-full"
+                    style={{ backgroundColor: theme.previewCard }}
+                  />
+                  <div
+                    className="h-1.5 w-10 rounded-full opacity-75"
+                    style={{ backgroundColor: theme.previewCard }}
+                  />
                 </div>
                 <div className="mt-2 flex items-center justify-between px-0.5">
-                  <span className="text-xs font-bold text-slate-900">
+                  <span className="text-xs font-semibold text-zinc-900">
                     {theme.name}
                   </span>
-                  {active && <Check size={14} className="text-violet-600" />}
+                  {active && <Check size={14} className="text-zinc-950" />}
                 </div>
               </button>
             );
@@ -501,7 +519,7 @@ export function AppearanceTab({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-violet-600 cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-950 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-zinc-800 cursor-pointer">
                 <Upload size={14} />
                 {backgroundImageUrl ? "Cambiar fondo" : "Subir imagen de fondo"}
                 <input
@@ -605,7 +623,7 @@ export function AppearanceTab({
                   }))
                 }
                 placeholder={platform.placeholder}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-violet-500"
+                className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs outline-none focus:border-zinc-950"
               />
             </div>
           ))}

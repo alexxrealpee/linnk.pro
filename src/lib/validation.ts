@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { AVATAR_GRADIENTS } from "@/lib/themes";
+import { ALLOWED_AVATAR_COLOR_VALUES } from "@/lib/themes";
 
-const ALLOWED_AVATAR_COLORS = new Set(AVATAR_GRADIENTS.map((g) => g.className));
 const SAFE_DATA_IMAGE_REGEX =
   /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
 
@@ -212,7 +211,7 @@ export const updateProfileSchema = z.object({
   avatarColor: z
     .string()
     .trim()
-    .refine((val) => ALLOWED_AVATAR_COLORS.has(val), {
+    .refine((val) => ALLOWED_AVATAR_COLOR_VALUES.has(val), {
       message: "Color de avatar no permitido.",
     })
     .optional(),

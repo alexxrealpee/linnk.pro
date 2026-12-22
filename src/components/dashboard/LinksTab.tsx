@@ -224,7 +224,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
         <button
           type="button"
           onClick={() => setShowAddForm(true)}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-600 cursor-pointer"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-zinc-950 px-5 py-3.5 text-sm font-medium text-white transition hover:bg-zinc-800 cursor-pointer"
         >
           <Plus size={18} />
           Agregar nuevo enlace
@@ -232,7 +232,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
       ) : (
         <form
           onSubmit={handleCreateLink}
-          className="rounded-2xl border border-violet-200 bg-white p-5 shadow-sm"
+          className="rounded-2xl border border-zinc-300 bg-white p-5"
         >
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900">Nuevo enlace</h3>
@@ -258,7 +258,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Ej. Mi tienda online"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
+                className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-950"
               />
             </div>
 
@@ -272,7 +272,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="https://mitienda.com"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
+                className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-950"
               />
             </div>
 
@@ -286,7 +286,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                 value={subtitle}
                 onChange={(e) => setSubtitle(e.target.value)}
                 placeholder="Breve descripción debajo del título"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
+                className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-950"
               />
             </div>
 
@@ -302,8 +302,8 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                     onClick={() => setIcon(emoji)}
                     className={`flex h-9 w-9 items-center justify-center rounded-xl border text-base transition cursor-pointer ${
                       icon === emoji
-                        ? "border-violet-500 bg-violet-50 ring-2 ring-violet-100"
-                        : "border-slate-200 bg-slate-50 hover:bg-slate-100"
+                        ? "border-zinc-950 bg-zinc-100"
+                        : "border-zinc-200 bg-zinc-50 hover:bg-zinc-100"
                     }`}
                   >
                     {emoji}
@@ -317,10 +317,10 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                 type="checkbox"
                 checked={featured}
                 onChange={(e) => setFeatured(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500"
+                className="h-4 w-4 rounded border-zinc-300 text-zinc-950 focus:ring-zinc-950"
               />
               <span className="inline-flex items-center gap-1 font-medium">
-                <Sparkles size={14} className="text-violet-600" />
+                <Sparkles size={14} className="text-zinc-700" />
                 Destacar este enlace con estilo principal
               </span>
             </label>
@@ -340,7 +340,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
               <button
                 type="submit"
                 disabled={creating}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-700 disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-2 text-xs font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60 cursor-pointer"
               >
                 {creating && <Loader2 size={14} className="animate-spin" />}
                 Guardar enlace
@@ -385,7 +385,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                           maxLength={80}
                           value={editTitle}
                           onChange={(e) => setEditTitle(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-violet-500"
+                          className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-zinc-950"
                         />
                       </div>
                       <div>
@@ -397,7 +397,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                           maxLength={500}
                           value={editUrl}
                           onChange={(e) => setEditUrl(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-violet-500"
+                          className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-zinc-950"
                         />
                       </div>
                     </div>
@@ -423,8 +423,8 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                           onClick={() => setEditIcon(emoji)}
                           className={`flex h-8 w-8 items-center justify-center rounded-lg border text-sm cursor-pointer ${
                             editIcon === emoji
-                              ? "border-violet-500 bg-violet-50"
-                              : "border-slate-200 bg-slate-50"
+                              ? "border-zinc-950 bg-zinc-100"
+                              : "border-zinc-200 bg-zinc-50"
                           }`}
                         >
                           {emoji}
@@ -444,7 +444,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                           type="checkbox"
                           checked={editFeatured}
                           onChange={(e) => setEditFeatured(e.target.checked)}
-                          className="h-4 w-4 rounded border-slate-300 text-violet-600"
+                          className="h-4 w-4 rounded border-zinc-300 text-zinc-950"
                         />
                         Enlace destacado
                       </label>
@@ -464,7 +464,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                           type="button"
                           disabled={savingEdit}
                           onClick={() => handleSaveEdit(link.id)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-violet-600 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-lg bg-zinc-950 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 cursor-pointer"
                         >
                           {savingEdit ? (
                             <Loader2 size={13} className="animate-spin" />
@@ -508,7 +508,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                           {link.title}
                         </span>
                         {link.featured && (
-                          <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violet-700">
+                          <span className="rounded-full bg-zinc-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
                             Destacado
                           </span>
                         )}
@@ -522,7 +522,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs text-slate-400 hover:text-violet-600"
+                        className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs text-zinc-400 hover:text-zinc-900"
                       >
                         <span className="truncate">{link.url}</span>
                         <ExternalLink size={11} className="shrink-0" />
@@ -544,7 +544,7 @@ export function LinksTab({ links, onLinksChange, onNotify }: LinksTabProps) {
                         aria-checked={link.active}
                         onClick={() => handleToggleActive(link)}
                         className={`relative inline-flex h-6 w-10 items-center rounded-full transition cursor-pointer ${
-                          link.active ? "bg-emerald-500" : "bg-slate-300"
+                          link.active ? "bg-zinc-950" : "bg-zinc-300"
                         }`}
                         title={link.active ? "Ocultar enlace" : "Mostrar enlace"}
                       >

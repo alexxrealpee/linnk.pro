@@ -15,9 +15,9 @@ export function AnalyticsTab({ profile }: { profile: DashboardProfile }) {
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
             <span>Visitas al perfil</span>
-            <Eye size={16} className="text-violet-600" />
+            <Eye size={16} className="text-zinc-500" />
           </div>
           <div className="mt-2 text-3xl font-extrabold tracking-tight text-slate-950">
             {views.toLocaleString("es-ES")}
@@ -88,9 +88,9 @@ export function AnalyticsTab({ profile }: { profile: DashboardProfile }) {
                       {link.clicks} clics
                     </span>
                   </div>
-                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-100">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500 transition-all duration-500"
+                      className="h-full rounded-full bg-zinc-950 transition-all duration-500"
                       style={{ width: `${Math.max(4, pct)}%` }}
                     />
                   </div>
