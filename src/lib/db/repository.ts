@@ -110,6 +110,7 @@ export interface LinnkRepository {
     userId: string,
     input: UpdateProfileInput
   ): Promise<UserRecord | null>;
+  deleteUser(userId: string): Promise<boolean>;
   incrementProfileViews(userId: string): Promise<number>;
 
   listLinksByUser(userId: string): Promise<LinkRecord[]>;

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionUserId } from "@/lib/auth";
+import { clearSessionCookie, getSessionUserId } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ConflictError } from "@/lib/db/repository";
 import { getDashboardProfileByUserId, toDashboardProfile } from "@/lib/profile";
@@ -96,6 +96,30 @@ export async function PATCH(request: Request) {
     }
     return NextResponse.json(
       { error: "No pudimos actualizar tu perfil." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE() {
+  const userId = await getSessionUserId();
+  if (!userId) {
+    return NextResponse.json({ error: "No autorizado." }, { status: 401 });
+  }
+
+  try {
+    const deleted = await db.deleteUser(userId);
+    await clearSessionCookie();
+    if (!deleted) {
+      return NextResponse.json(
+        { error: "Perfil no encontrado." },
+        { status: 404 }
+      );
+    }
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json(
+      { error: "No pudimos eliminar el perfil." },
       { status: 500 }
     );
   }

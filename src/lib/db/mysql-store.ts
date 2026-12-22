@@ -343,6 +343,44 @@ async function initializeSchema(pool: Pool): Promise<void> {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
 
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      id VARCHAR(120) NOT NULL PRIMARY KEY,
+      applied_at VARCHAR(40) NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
+  // Migración única para liberar el perfil antiguo migrado `alexrealpe` y permitir recrearlo limpio
+  const releaseMigrationId = "20261222_release_legacy_alexrealpe";
+  const [migRows] = await pool.execute<CountRow[]>(
+    "SELECT COUNT(*) AS count FROM schema_migrations WHERE id = ?",
+    [releaseMigrationId]
+  );
+  if (Number(migRows[0]?.count ?? 0) === 0) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      const [legacyRows] = await conn.execute<RowDataPacket[]>(
+        "SELECT id FROM users WHERE username = ?",
+        ["alexrealpe"]
+      );
+      for (const row of legacyRows) {
+        await conn.execute("DELETE FROM links WHERE user_id = ?", [row.id]);
+        await conn.execute("DELETE FROM users WHERE id = ?", [row.id]);
+      }
+      await conn.execute(
+        "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)",
+        [releaseMigrationId, new Date().toISOString()]
+      );
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+  }
+
   const [countRows] = await pool.query<CountRow[]>(
     "SELECT COUNT(*) AS count FROM users"
   );
@@ -680,6 +718,26 @@ export class MysqlLinnkRepository implements LinnkRepository {
     }
 
     return updated;
+  }
+
+  async deleteUser(userId: string): Promise<boolean> {
+    const pool = await ensureReady();
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await conn.execute("DELETE FROM links WHERE user_id = ?", [userId]);
+      const [result] = await conn.execute<ResultSetHeader>(
+        "DELETE FROM users WHERE id = ?",
+        [userId]
+      );
+      await conn.commit();
+      return result.affectedRows > 0;
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
   }
 
   async incrementProfileViews(userId: string): Promise<number> {

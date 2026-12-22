@@ -238,6 +238,16 @@ export class JsonLinnkRepository implements LinnkRepository {
     });
   }
 
+  async deleteUser(userId: string): Promise<boolean> {
+    return withWriteLock((store) => {
+      const prevLen = store.users.length;
+      store.users = store.users.filter((u) => u.id !== userId);
+      if (store.users.length === prevLen) return false;
+      store.links = store.links.filter((l) => l.userId !== userId);
+      return true;
+    });
+  }
+
   async incrementProfileViews(userId: string): Promise<number> {
     return withWriteLock((store) => {
       const user = store.users.find((u) => u.id === userId);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check, Image as ImageIcon, Loader2, Save, Trash2, Upload } from "lucide-react";
 import { SocialIcon } from "@/components/SocialIcon";
 import {
@@ -34,7 +35,10 @@ export function AppearanceTab({
   onClearPreviewKeys,
   onNotify,
 }: AppearanceTabProps) {
+  const router = useRouter();
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [username, setUsername] = useState(profile.username);
@@ -234,6 +238,25 @@ export function AppearanceTab({
     ]);
     if (!ok) {
       onClearPreviewKeys(["socials"]);
+    }
+  }
+
+  async function handleDeleteAccount() {
+    setError(null);
+    setDeletingAccount(true);
+    try {
+      const res = await fetch("/api/profile", { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || "No pudimos eliminar el perfil.");
+        setDeletingAccount(false);
+        return;
+      }
+      router.push("/");
+      router.refresh();
+    } catch {
+      setError("Error de conexión al eliminar el perfil.");
+      setDeletingAccount(false);
     }
   }
 
@@ -633,7 +656,7 @@ export function AppearanceTab({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-violet-600 disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60 cursor-pointer"
           >
             {saving ? (
               <Loader2 size={14} className="animate-spin" />
@@ -644,6 +667,54 @@ export function AppearanceTab({
           </button>
         </div>
       </form>
+
+      {/* Eliminar perfil y liberar URL */}
+      <div className="rounded-2xl border border-zinc-200 bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 className="text-sm font-semibold text-zinc-950">
+              Eliminar perfil y liberar URL
+            </h3>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              Borra permanentemente este perfil y deja libre{" "}
+              <strong>linnk.pro/{profile.username}</strong> para crearlo de nuevo.
+            </p>
+          </div>
+
+          {!confirmDeleteAccount ? (
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteAccount(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-3.5 py-2 text-xs font-medium text-rose-600 transition hover:bg-rose-50 cursor-pointer"
+            >
+              <Trash2 size={13} />
+              Eliminar perfil
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={handleDeleteAccount}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
+              >
+                {deletingAccount && (
+                  <Loader2 size={13} className="animate-spin" />
+                )}
+                Confirmar eliminación
+              </button>
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={() => setConfirmDeleteAccount(false)}
+                className="rounded-xl border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-50 cursor-pointer"
+              >
+                Cancelar
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

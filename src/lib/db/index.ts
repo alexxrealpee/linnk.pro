@@ -38,6 +38,7 @@ export const db: LinnkRepository = {
   createUser: (input) => getActiveRepository().createUser(input),
   updateUserProfile: (userId, input) =>
     getActiveRepository().updateUserProfile(userId, input),
+  deleteUser: (userId) => getActiveRepository().deleteUser(userId),
   incrementProfileViews: (userId) =>
     getActiveRepository().incrementProfileViews(userId),
 
