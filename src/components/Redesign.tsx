@@ -29,11 +29,13 @@ export function Redesign({
   published,
   onDesign,
   disabled = false,
+  htmlPreview = false,
 }: {
   profile: PublicProfile;
   published: boolean;
   onDesign: (style: Style) => void;
   disabled?: boolean;
+  htmlPreview?: boolean;
 }) {
   const [wallet, setWallet] = useState<Balance>();
   const [busy, setBusy] = useState(false);
@@ -43,7 +45,8 @@ export function Redesign({
   const loading = useRef<HTMLDialogElement>(null);
   const pending = wallet?.state === "pending";
   const eligible =
-    !profile.customHtml?.trim() && profile.profileLayout !== "showcase";
+    (htmlPreview && !published) ||
+    (!profile.customHtml?.trim() && profile.profileLayout !== "showcase");
   useEffect(() => {
     if (!eligible) return;
     let active = true;
@@ -100,7 +103,7 @@ export function Redesign({
       } else {
         onDesign(result.style);
         setMessage(
-          published ? "Nuevo diseño publicado." : "Diseño listo para publicar.",
+          published ? "Nuevo diseño publicado." : htmlPreview ? "" : "Diseño listo para publicar.",
         );
       }
     } catch (e) {
@@ -147,6 +150,12 @@ export function Redesign({
           {published
             ? "El cambio se publica al instante."
             : "Verás el cambio en la vista previa."}
+        </p>
+      )}
+      {htmlPreview && !!wallet.credits && (
+        <p className="text-xs text-zinc-600">
+          Cada propuesta usa un rediseño. Se aplican colores y estilos de botones
+          al HTML. Revisa la vista previa y guarda para publicar.
         </p>
       )}
       {message && <p role="status">{message}</p>}

@@ -76,7 +76,7 @@ function buildPublicDivPayload(rawHtml: string): PublicDivPayload {
  */
 function buildPreviewSrcDoc(rawHtml: string): string {
   const previewBaseStyle = `<base target="_blank" />
-<style>
+<style id="linnk-preview">
   html {
     margin: 0;
     padding: 0;
