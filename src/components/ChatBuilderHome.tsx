@@ -1070,40 +1070,41 @@ export function ChatBuilderHome({
     <div className="flex min-h-screen flex-col bg-white text-zinc-950">
       {/* Top Navbar Minimalista */}
       <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center justify-between gap-1 px-2 py-2 sm:px-6">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-950"
+              className="hidden min-[450px]:inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-950"
               aria-label="Volver a la portada"
             >
               <ArrowLeft size={14} />
               <span className="hidden sm:inline">Inicio</span>
             </Link>
             <Link href="/" aria-label="Inicio Linnk.Pro">
-              <BrandLogo size="sm" />
+              <span className="hidden min-[376px]:inline-flex max-[450px]:[&_span]:text-sm max-[450px]:[&_span]:gap-1"><BrandLogo size="sm" /></span>
+              <BrandMark size={20} className="min-[376px]:hidden" />
             </Link>
             {draft.username && (
-              <span className="hidden rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-600 sm:inline-block">
+              <span className="hidden max-w-44 truncate rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-600 lg:inline-block">
                 linnk.pro/{draft.username}
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => setMobilePreviewOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 lg:hidden cursor-pointer"
+              className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-black px-2.5 text-xs font-semibold whitespace-nowrap text-white shadow-sm hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-transform motion-safe:active:scale-95 lg:hidden"
             >
-              <Smartphone size={14} />
+              <Smartphone size={15} aria-hidden="true" className="shrink-0 motion-safe:animate-bounce motion-safe:[animation-iteration-count:2]" />
               Vista previa
             </button>
 
             {sessionUser ? (
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-800 transition hover:bg-zinc-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-1.5 py-1.5 sm:px-3 text-xs font-medium text-zinc-800 transition hover:bg-zinc-50"
               >
                 <LayoutDashboard size={14} />
                 Dashboard
@@ -1111,7 +1112,7 @@ export function ChatBuilderHome({
             ) : (
               <Link
                 href="/login"
-                className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950"
+                className="rounded-lg px-1.5 py-1.5 sm:px-3 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950"
               >
                 Iniciar sesión
               </Link>
@@ -1121,7 +1122,7 @@ export function ChatBuilderHome({
               <button
                 type="button"
                 onClick={handleRequestPublish}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-800 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-2.5 py-1.5 sm:px-3.5 text-xs font-medium text-white transition hover:bg-zinc-800 cursor-pointer"
               >
                 Publicar
               </button>
