@@ -1,5 +1,7 @@
 "use client";
 
+import { Redesign } from "@/components/Redesign";
+import { redesignHtml } from "@/lib/html-redesign";
 import { useState } from "react";
 import { Code2, Loader2, Save, Trash2 } from "lucide-react";
 import type { DashboardProfile } from "@/types";
@@ -68,6 +70,8 @@ export function HtmlTab({
   onNotify,
 }: HtmlTabProps) {
   const [customHtml, setCustomHtml] = useState(profile.customHtml || "");
+  const [previous, setPrevious] = useState<string>();
+  const [style, setStyle] = useState<Pick<DashboardProfile, "themeId" | "buttonStyle">>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -89,6 +93,7 @@ export function HtmlTab({
         return;
       }
       if (data.profile) {
+        setPrevious(undefined);
         onProfileChange(data.profile);
         onClearPreviewKeys(["customHtml", "customHtmlPosition"]);
         onNotify(
@@ -105,6 +110,7 @@ export function HtmlTab({
   }
 
   function handleChangeHtml(val: string) {
+    setPrevious(undefined);
     setCustomHtml(val);
     onPreviewPatch({ customHtml: val, customHtmlPosition: "full" });
   }
@@ -186,6 +192,28 @@ export function HtmlTab({
             className="w-full rounded-xl border border-zinc-300 bg-zinc-950 p-4 font-mono text-xs leading-relaxed text-zinc-100 outline-none focus:border-zinc-950"
           />
         </div>
+
+        {customHtml.trim() && (customHtml.length > 247000 ? (
+          <p>Reduce el HTML a 247.000 caracteres para rediseñar.</p>
+        ) : (
+          <Redesign
+            profile={{ ...profile, ...style }}
+            htmlPreview
+            published={false}
+            disabled={saving}
+            onDesign={(next) => {
+              handleChangeHtml(redesignHtml(customHtml, next.themeId, next.buttonStyle));
+              setStyle(next);
+              setPrevious(customHtml);
+            }}
+          />
+        ))}
+        {previous !== undefined && (
+          <button type="button" disabled={saving} className="text-sm underline"
+            onClick={() => handleChangeHtml(previous)}>
+            Deshacer último rediseño
+          </button>
+        )}
 
         {error && (
           <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
