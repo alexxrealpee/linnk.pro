@@ -619,7 +619,7 @@ async function initializeSchema(pool: Pool): Promise<void> {
   }
 }
 
-async function ensureReady(): Promise<Pool> {
+export async function ensureReady(): Promise<Pool> {
   const pool = getPool();
   if (!globalForMysql.__linnkMysqlInit) {
     globalForMysql.__linnkMysqlInit = initializeSchema(pool).catch((err) => {
