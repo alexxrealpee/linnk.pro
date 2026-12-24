@@ -1,5 +1,7 @@
 "use client";
 
+import { Redesign } from "./Redesign";
+
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -287,6 +289,12 @@ export function DashboardClient({
             })}
           </div>
 
+          {activeTab === "links" && (
+            <Redesign profile={profile} published onDesign={(style) => {
+              setProfile(prev => ({ ...prev, ...style }));
+              if (window.innerWidth < 768) setMobilePreviewOpen(true);
+            }} />
+          )}
           {activeTab === "links" && (
             <LinksTab
               links={profile.links}

@@ -1,5 +1,7 @@
 "use client";
 
+import { PaymentReview } from "./Redesign";
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -325,6 +327,7 @@ export function AdminClient({
       </header>
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+        <PaymentReview />
         {/* KPIs globales */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs sm:p-5">

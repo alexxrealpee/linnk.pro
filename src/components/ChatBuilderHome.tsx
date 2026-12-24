@@ -1,5 +1,7 @@
 "use client";
 
+import { Redesign } from "./Redesign";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -1478,6 +1480,21 @@ export function ChatBuilderHome({
                 </div>
               )}
 
+              {(draft.step === "ready" || draft.step === "published" || publishedUsername) && (
+                sessionUser || publishedUsername ? (
+                  <Redesign
+                    profile={livePreviewProfile}
+                    disabled={publishing}
+                    published={Boolean(publishedUsername || draft.step === "published")}
+                    onDesign={(style) => {
+                      setDraft(prev => ({ ...prev, ...style }));
+                      if (window.innerWidth < 1024) setMobilePreviewOpen(true);
+                    }}
+                  />
+                ) : (
+                  <p className="text-xs text-zinc-500">Al publicar con tu cuenta tendrás dos rediseños gratis con IA.</p>
+                )
+              )}
               <div ref={messagesEndRef} />
             </div>
           </div>
