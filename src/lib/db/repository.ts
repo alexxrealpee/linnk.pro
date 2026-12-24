@@ -86,7 +86,7 @@ export interface ImportProfileInput {
   buttonStyle: ButtonStyle;
   socials: SocialLink[];
   links: ImportProfileLinkInput[];
-  mode: "skip" | "upsert";
+  mode: "skip" | "upsert" | "create";
 }
 
 export interface SitemapProfileEntry {

@@ -138,6 +138,7 @@ export async function GET(request: Request) {
       if (existingUser) {
         await clearGooglePendingCookie();
         await setSessionCookie(existingUser.id);
+        return NextResponse.redirect(`${origin}/dashboard`);
       } else {
         await setGooglePendingCookie({
           email,
@@ -172,7 +173,7 @@ export async function GET(request: Request) {
       buttonStyle: "rounded",
       socials: [],
       links: [],
-      mode: "upsert",
+      mode: "create",
     });
 
     await clearGooglePendingCookie();

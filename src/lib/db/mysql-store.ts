@@ -408,37 +408,6 @@ async function initializeSchema(pool: Pool): Promise<void> {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
 
-  // Migración única para liberar el perfil antiguo migrado `alexrealpe` y permitir recrearlo limpio
-  const releaseMigrationId = "20261222_release_legacy_alexrealpe";
-  const [migRows] = await pool.execute<CountRow[]>(
-    "SELECT COUNT(*) AS count FROM schema_migrations WHERE id = ?",
-    [releaseMigrationId]
-  );
-  if (Number(migRows[0]?.count ?? 0) === 0) {
-    const conn = await pool.getConnection();
-    try {
-      await conn.beginTransaction();
-      const [legacyRows] = await conn.execute<RowDataPacket[]>(
-        "SELECT id FROM users WHERE username = ?",
-        ["alexrealpe"]
-      );
-      for (const row of legacyRows) {
-        await conn.execute("DELETE FROM links WHERE user_id = ?", [row.id]);
-        await conn.execute("DELETE FROM users WHERE id = ?", [row.id]);
-      }
-      await conn.execute(
-        "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)",
-        [releaseMigrationId, new Date().toISOString()]
-      );
-      await conn.commit();
-    } catch (err) {
-      await conn.rollback();
-      throw err;
-    } finally {
-      conn.release();
-    }
-  }
-
   // Migración única para activar el diseño de referencia ('showcase') en todos los perfiles migrados anteriormente
   const showcaseMigrationId = "20261222_migrated_profiles_showcase_layout";
   const [showcaseMigRows] = await pool.execute<CountRow[]>(
@@ -458,86 +427,6 @@ async function initializeSchema(pool: Pool): Promise<void> {
       await conn.execute(
         "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)",
         [showcaseMigrationId, new Date().toISOString()]
-      );
-      await conn.commit();
-    } catch (err) {
-      await conn.rollback();
-      throw err;
-    } finally {
-      conn.release();
-    }
-  }
-
-  // Migración única para eliminar únicamente el perfil `ryyco` dejando intactos todos los demás perfiles
-  const releaseRyycoMigrationId = "20261222_release_legacy_ryyco";
-  const [ryycoMigRows] = await pool.execute<CountRow[]>(
-    "SELECT COUNT(*) AS count FROM schema_migrations WHERE id = ?",
-    [releaseRyycoMigrationId]
-  );
-  if (Number(ryycoMigRows[0]?.count ?? 0) === 0) {
-    const conn = await pool.getConnection();
-    try {
-      await conn.beginTransaction();
-      const [ryycoRows] = await conn.execute<RowDataPacket[]>(
-        "SELECT id FROM users WHERE LOWER(username) = ?",
-        ["ryyco"]
-      );
-      for (const row of ryycoRows) {
-        await conn.execute("DELETE FROM links WHERE user_id = ?", [row.id]);
-        await conn.execute("DELETE FROM users WHERE id = ?", [row.id]);
-      }
-      await conn.execute(
-        "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)",
-        [releaseRyycoMigrationId, new Date().toISOString()]
-      );
-      await conn.commit();
-    } catch (err) {
-      await conn.rollback();
-      throw err;
-    } finally {
-      conn.release();
-    }
-  }
-
-  // Migración única para asegurar que alexxrealpee@gmail.com pertenezca a `alexrealpe`
-  // en caso de que la primera página migrada de WordPress haya tomado ese correo de autor
-  const adminEmailMigrationId = "20261222_assign_admin_email_to_alexrealpe";
-  const [adminMigRows] = await pool.execute<CountRow[]>(
-    "SELECT COUNT(*) AS count FROM schema_migrations WHERE id = ?",
-    [adminEmailMigrationId]
-  );
-  if (Number(adminMigRows[0]?.count ?? 0) === 0) {
-    const conn = await pool.getConnection();
-    try {
-      await conn.beginTransaction();
-      const [alexProfileRows] = await conn.execute<RowDataPacket[]>(
-        "SELECT id, email FROM users WHERE LOWER(username) = 'alexrealpe' LIMIT 1"
-      );
-      if (alexProfileRows[0]) {
-        const alexId = String(alexProfileRows[0].id);
-        const currentEmail = String(alexProfileRows[0].email || "").toLowerCase();
-        if (currentEmail !== "alexxrealpee@gmail.com") {
-          const [holders] = await conn.execute<RowDataPacket[]>(
-            "SELECT id, username FROM users WHERE LOWER(email) = 'alexxrealpee@gmail.com' AND id <> ?",
-            [alexId]
-          );
-          for (const holder of holders) {
-            const holderSlug = String(holder.username || "wp").toLowerCase();
-            const replacementEmail = `${holderSlug}.${crypto.randomBytes(2).toString("hex")}@migrated.linnk.pro`;
-            await conn.execute("UPDATE users SET email = ? WHERE id = ?", [
-              replacementEmail,
-              holder.id,
-            ]);
-          }
-          await conn.execute("UPDATE users SET email = ? WHERE id = ?", [
-            "alexxrealpee@gmail.com",
-            alexId,
-          ]);
-        }
-      }
-      await conn.execute(
-        "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)",
-        [adminEmailMigrationId, new Date().toISOString()]
       );
       await conn.commit();
     } catch (err) {
@@ -1251,6 +1140,7 @@ export class MysqlLinnkRepository implements LinnkRepository {
 
       if (existingRows[0]) {
         const existing = mapUserRow(existingRows[0]);
+        if (input.mode === "create") throw new ConflictError("El enlace ya está registrado.");
         if (input.mode === "skip") {
           const [countRows] = await conn.execute<CountRow[]>(
             "SELECT COUNT(*) AS count FROM links WHERE user_id = ?",
@@ -1362,6 +1252,7 @@ export class MysqlLinnkRepository implements LinnkRepository {
         [finalEmail]
       );
       if (Number(emailCheck[0]?.count ?? 0) > 0) {
+        if (input.mode === "create") throw new ConflictError("El correo ya tiene una cuenta.");
         finalEmail = `${cleanUsername}@migrated.linnk.pro`;
         const [emailCheck2] = await conn.execute<CountRow[]>(
           "SELECT COUNT(*) AS count FROM users WHERE email = ?",

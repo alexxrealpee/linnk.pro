@@ -18,6 +18,7 @@ import {
   isValidUsername,
   normalizeUrl,
   normalizeUsername,
+  registerSchema,
 } from "@/lib/validation";
 import type {
   ButtonStyle,
@@ -30,6 +31,7 @@ import type {
 export const dynamic = "force-dynamic";
 
 const publishDraftSchema = z.object({
+  registration: registerSchema.pick({ email: true, password: true }).optional(),
   username: z.string().trim().min(3).max(30),
   displayName: z.string().trim().max(60).optional().default(""),
   bio: z.string().trim().max(200).optional().default(""),
@@ -94,21 +96,16 @@ const publishDraftSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  let sessionUserId = await getSessionUserId();
-  if (sessionUserId) {
-    const exists = await db.findUserById(sessionUserId);
-    if (!exists) sessionUserId = null;
-  }
-
+  const sessionUserId = await getSessionUserId();
+  const existing = sessionUserId ? await db.findUserById(sessionUserId) : null;
   const googlePending = await getGooglePendingPayload();
-
-  if (!sessionUserId && !googlePending) {
+  if (existing || (googlePending && await db.findUserByEmail(googlePending.email))) {
     return NextResponse.json(
       {
-        error: "Inicia sesión con Google para publicar tu linnk.pro.",
-        requireAuth: true,
+        existingProfile: true,
+        error: "Ya tienes un perfil. Entra al panel para editarlo sin perder tus enlaces.",
       },
-      { status: 401 }
+      { status: 409 }
     );
   }
 
@@ -136,19 +133,14 @@ export async function POST(request: Request) {
       );
     }
 
-    // Si viene de Google pendiente pero ya tenía usuario con ese email, vincularlo
-    let targetUserId = sessionUserId;
-    if (!targetUserId && googlePending) {
-      const existingByEmail = await db.findUserByEmail(googlePending.email);
-      if (existingByEmail) {
-        targetUserId = existingByEmail.id;
-      }
+    const registration = data.registration;
+    if (!googlePending && !registration) {
+      return NextResponse.json({ requireAuth: true, error: "Inicia sesión para publicar." }, { status: 401 });
     }
-
-    const available = await db.isUsernameAvailable(
-      cleanUsername,
-      targetUserId ?? undefined
-    );
+    if (registration && (googlePending || await db.findUserByEmail(registration.email))) {
+      return NextResponse.json({ error: "Inicia sesión con la cuenta existente para acceder al panel." }, { status: 409 });
+    }
+    const available = await db.isUsernameAvailable(cleanUsername);
     if (!available) {
       return NextResponse.json(
         {
@@ -208,70 +200,27 @@ export async function POST(request: Request) {
         };
       });
 
-    let finalUserId: string;
-
-    if (targetUserId) {
-      const updated = await db.updateUserProfile(targetUserId, {
-        username: cleanUsername,
-        displayName,
-        bio: data.bio,
-        avatarUrl: avatarUrl || undefined,
-        backgroundImageUrl,
-        qrImageUrl: qrImageUrl || undefined,
-        customHtml: data.customHtml,
-        customHtmlPosition: data.customHtmlPosition as CustomHtmlPosition,
-        themeId: data.themeId as ThemeId,
-        buttonStyle: data.buttonStyle as ButtonStyle,
-        socials,
-      });
-
-      if (!updated) {
-        return NextResponse.json(
-          { error: "No encontramos tu cuenta de usuario." },
-          { status: 404 }
-        );
-      }
-
-      // Reemplazar enlaces anteriores con los del borrador creado en el chat
-      const existingLinks = await db.listLinksByUser(targetUserId);
-      for (const oldLink of existingLinks) {
-        await db.deleteLink(oldLink.id, targetUserId);
-      }
-      for (const newLink of cleanLinks) {
-        await db.createLink({
-          userId: targetUserId,
-          ...newLink,
-        });
-      }
-
-      finalUserId = targetUserId;
-    } else {
-      const pending = googlePending!;
-      const randomPasswordHash = hashPassword(
-        crypto.randomBytes(18).toString("base64url")
-      );
-      const created = await db.importUserProfile({
-        email: pending.email,
-        passwordHash: randomPasswordHash,
-        username: cleanUsername,
-        displayName,
-        bio: data.bio,
-        avatarUrl,
-        avatarColor: "bg-zinc-950",
-        backgroundImageUrl,
-        qrImageUrl,
-        customHtml: data.customHtml,
-        customHtmlPosition: data.customHtmlPosition as CustomHtmlPosition,
-        profileLayout: "minimal",
-        themeId: data.themeId as ThemeId,
-        buttonStyle: data.buttonStyle as ButtonStyle,
-        socials,
-        links: cleanLinks,
-        mode: "upsert",
-      });
-      finalUserId = created.user.id;
-    }
-
+    // El alta es atómica. Nunca aplicar un borrador sobre un perfil existente.
+    const created = await db.importUserProfile({
+      email: registration?.email.toLowerCase() ?? googlePending!.email,
+      passwordHash: hashPassword(registration?.password ?? crypto.randomBytes(18).toString("base64url")),
+      username: cleanUsername,
+      displayName,
+      bio: data.bio,
+      avatarUrl,
+      avatarColor: "bg-zinc-950",
+      backgroundImageUrl,
+      qrImageUrl,
+      customHtml: data.customHtml,
+      customHtmlPosition: data.customHtmlPosition as CustomHtmlPosition,
+      profileLayout: "minimal",
+      themeId: data.themeId as ThemeId,
+      buttonStyle: data.buttonStyle as ButtonStyle,
+      socials,
+      links: cleanLinks,
+      mode: "create",
+    });
+    const finalUserId = created.user.id;
     await clearGooglePendingCookie();
     await setSessionCookie(finalUserId);
 

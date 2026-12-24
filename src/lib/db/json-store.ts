@@ -481,6 +481,7 @@ export class JsonLinnkRepository implements LinnkRepository {
 
       if (existingIdx !== -1) {
         const existing = store.users[existingIdx];
+        if (input.mode === "create") throw new ConflictError("El enlace ya está registrado.");
         if (input.mode === "skip") {
           const existingLinks = store.links.filter(
             (l) => l.userId === existing.id
@@ -544,6 +545,7 @@ export class JsonLinnkRepository implements LinnkRepository {
       // Evitar colisión de correo al importar múltiples páginas del mismo autor WP
       let finalEmail = cleanEmail;
       if (store.users.some((u) => u.email.toLowerCase() === finalEmail)) {
+        if (input.mode === "create") throw new ConflictError("El correo ya tiene una cuenta.");
         finalEmail = `${cleanUsername}@migrated.linnk.pro`;
       }
       if (store.users.some((u) => u.email.toLowerCase() === finalEmail)) {

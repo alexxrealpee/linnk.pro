@@ -164,7 +164,7 @@ export async function POST(request: Request) {
       buttonStyle: "rounded",
       socials: [],
       links: [],
-      mode: "upsert",
+      mode: "create",
     });
 
     await clearGooglePendingCookie();

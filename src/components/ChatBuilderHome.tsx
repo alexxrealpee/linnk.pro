@@ -863,7 +863,14 @@ export function ChatBuilderHome({
     void executePublish(draft);
   }
 
-  async function executePublish(targetDraft: OnboardingDraft) {
+  async function executePublish(
+    targetDraft: OnboardingDraft,
+    registration?: { email: string; password: string }
+  ) {
+    if (sessionUser) {
+      router.replace("/dashboard");
+      return;
+    }
     setPublishing(true);
     setAuthError(null);
     try {
@@ -871,6 +878,7 @@ export function ChatBuilderHome({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          registration,
           username: targetDraft.username,
           displayName: targetDraft.displayName || targetDraft.username,
           bio: targetDraft.bio,
@@ -891,6 +899,14 @@ export function ChatBuilderHome({
       });
 
       const data = await res.json();
+      if (data.existingProfile) {
+        router.replace("/dashboard");
+        return;
+      }
+      if (registration && !res.ok && data.field !== "username") {
+        setAuthError(data.error || "Revisa los datos de registro.");
+        return;
+      }
       if (res.status === 401 && data.requireAuth) {
         setAuthModalOpen(true);
         setPublishing(false);
@@ -964,6 +980,10 @@ export function ChatBuilderHome({
         return;
       }
 
+      if (authData.status !== "pending_publish") {
+        router.replace("/dashboard");
+        return;
+      }
       await executePublish(draft);
     } catch (err) {
       setAuthError(
@@ -981,22 +1001,12 @@ export function ChatBuilderHome({
     setPublishing(true);
 
     try {
-      const endpoint =
-        authMode === "register" ? "/api/auth/register" : "/api/auth/login";
-      const payload =
-        authMode === "register"
-          ? {
-              email: authEmail,
-              password: authPassword,
-              username: draft.username,
-              displayName: draft.displayName || draft.username,
-            }
-          : {
-              email: authEmail,
-              password: authPassword,
-            };
-
-      const authRes = await fetch(endpoint, {
+      const payload = { email: authEmail, password: authPassword };
+      if (authMode === "register") {
+        await executePublish(draft, payload);
+        return;
+      }
+      const authRes = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -1008,7 +1018,7 @@ export function ChatBuilderHome({
         return;
       }
 
-      await executePublish(draft);
+      router.replace("/dashboard");
     } catch {
       setAuthError("Error de conexión. Intenta nuevamente.");
       setPublishing(false);
@@ -1066,7 +1076,20 @@ export function ChatBuilderHome({
     links: previewLinks,
   };
 
-  const canPublish = Boolean(draft.username) && !publishing;
+  const canPublish = Boolean(draft.username) && !publishing && !sessionUser;
+
+  if (sessionUser && !publishedUsername) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-5 px-6 text-center">
+        <BrandLogo size="sm" />
+        <h1 className="text-2xl font-bold">Ya tienes un perfil en Linnk.Pro</h1>
+        <p className="break-all">linnk.pro/{sessionUser.username}</p>
+        <p className="text-sm text-zinc-600">Edita tu perfil desde el panel. El borrador del chat no reemplazará tus datos.</p>
+        <Link href="/dashboard" className="rounded-xl bg-black px-6 py-3 text-white">Editar mi perfil</Link>
+        <Link href={`/${sessionUser.username}`} className="underline">Ver mi página</Link>
+      </main>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-zinc-950">
@@ -1821,7 +1844,7 @@ export function ChatBuilderHome({
                     )}
                     {authMode === "register"
                       ? "Crear cuenta y publicar"
-                      : "Iniciar sesión y publicar"}
+                      : "Iniciar sesión e ir al panel"}
                   </button>
                 </form>
               )}
