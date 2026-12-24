@@ -154,10 +154,8 @@ export default async function HomePage() {
               Tarjeta digital · Tu biografía · Todos tus enlaces
             </div>
 
-            <h1 className="mt-6 text-4xl font-bold tracking-tight text-zinc-950 sm:text-6xl sm:leading-[1.06]">
-              Tu tarjeta digital y biografía.
-              <br />
-              Todos tus enlaces en un solo lugar.
+            <h1 className="mt-6 text-balance text-4xl font-bold tracking-tight text-zinc-950 sm:text-6xl sm:leading-[1.06]">
+              Todo lo que eres en un solo y sencillo enlace.
             </h1>
 
             <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base">
