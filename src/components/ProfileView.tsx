@@ -146,6 +146,26 @@ function ShowcaseLinkIcon({
   );
 }
 
+function FloatingCreateLink() {
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex justify-center">
+      <style>{`
+        @keyframes linnk-cta-float {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-3px); }
+        }
+      `}</style>
+      <Link
+        href="/"
+        className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full bg-white/95 px-5 text-sm font-medium text-zinc-950 shadow-lg ring-1 ring-black/10 backdrop-blur-sm transition-colors hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-4 motion-safe:animate-[linnk-cta-float_3.5s_ease-in-out_infinite] hover:[animation-play-state:paused] focus-visible:[animation-play-state:paused]"
+      >
+        <BrandMark size={15} />
+        <span>Crea tu <strong>Link Pro</strong></span>
+      </Link>
+    </div>
+  );
+}
+
 export function ProfileView({
   profile,
   mode = "public",
@@ -209,10 +229,16 @@ export function ProfileView({
     }
   }, [isHtmlMode, profile.username, isPreview, isShowcase]);
 
-  // Si el usuario usa Bloque HTML (o está editando en la pestaña HTML), abarca el 100% del dispositivo dentro de un div sin márgenes ni elementos extra
+  // La llamada flotante queda fuera del HTML del perfil y del editor.
   if (isHtmlMode) {
     if (!isPreview) {
-      return <CustomHtmlBlock html={profile.customHtml} mode="public" />;
+      return (
+        <>
+          <CustomHtmlBlock html={profile.customHtml} mode="public" />
+          <div aria-hidden="true" className="h-[calc(5rem+env(safe-area-inset-bottom))]" />
+          <FloatingCreateLink />
+        </>
+      );
     }
     return (
       <div className="m-0 flex h-full min-h-[500px] w-full flex-col p-0 sm:h-[582px]">
@@ -399,7 +425,7 @@ export function ProfileView({
         className={`relative flex flex-col items-center overflow-x-clip bg-zinc-900 text-white ${
           isPreview
             ? "min-h-full px-3.5 pt-5 pb-0"
-            : "min-h-screen px-4 pt-7 pb-0 sm:pt-10"
+            : "min-h-screen px-4 pt-7 pb-[calc(9rem+env(safe-area-inset-bottom))] sm:pt-10"
         }`}
       >
         {hasCustomBg && (
@@ -698,23 +724,17 @@ export function ProfileView({
               </button>
             )}
 
-            <div className="relative z-20 mb-5 -mt-3">
-              {isPreview ? (
+            {isPreview && (
+              <div className="relative z-20 mb-5 -mt-3">
                 <span className="inline-flex items-center justify-center rounded-full bg-black px-5 py-2 text-[11px] font-semibold text-white shadow-xl">
-                  Crear mi Linnk.Pro
+                  Crea tu Link Pro
                 </span>
-              ) : (
-                <Link
-                  href="/"
-                  className="inline-flex items-center justify-center rounded-full bg-black px-6 py-2.5 text-[13px] font-semibold text-white shadow-xl transition hover:bg-zinc-900"
-                >
-                  Crear mi Linnk.Pro
-                </Link>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
 
+        {!isPreview && <FloatingCreateLink />}
         {qrModal}
       </div>
     );
@@ -744,7 +764,7 @@ export function ProfileView({
       className={`${hasCustomBg ? "bg-slate-950" : theme.pageBg} ${
         isPreview
           ? "min-h-full px-4 py-7"
-          : "min-h-screen px-4 py-10 sm:py-14"
+          : "min-h-screen px-4 pt-10 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pt-14"
       } relative flex flex-col items-center overflow-x-clip transition-colors duration-300`}
     >
       {hasCustomBg && (
@@ -978,24 +998,18 @@ export function ProfileView({
         )}
 
         {/* Footer */}
-        <div className="mt-auto pt-10 text-center">
-          {isPreview ? (
+        {isPreview ? (
+          <div className="mt-auto pt-10 text-center">
             <span
               className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${footerTextClass}`}
             >
               <BrandMark size={12} />
-              Linnk.Pro
+              Crea tu Link Pro
             </span>
-          ) : (
-            <Link
-              href="/"
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition hover:opacity-100 ${headerBadgeBg} ${headerBadgeText}`}
-            >
-              <BrandMark size={13} />
-              Crea tu página en <strong>Linnk.Pro</strong>
-            </Link>
-          )}
-        </div>
+          </div>
+        ) : (
+          <FloatingCreateLink />
+        )}
       </div>
 
       {qrModal}
