@@ -4,7 +4,13 @@ import {
   ArrowUpRight,
   BarChart3,
   Code2,
+  Facebook,
+  Globe,
+  Instagram,
   LayoutDashboard,
+  Link2,
+  MessageCircle,
+  Youtube,
   MessageSquare,
   QrCode,
 } from "lucide-react";
@@ -158,20 +164,60 @@ export default async function HomePage() {
               Todo lo que eres en un solo y sencillo enlace.
             </h1>
 
-            <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base">
-              Crea tu página en <strong className="text-zinc-950">Linnk.Pro</strong>{" "}
-              conversando con el asistente —con foto de perfil, imagen de fondo,
-              enlaces y código QR— o pega directamente tu propio bloque HTML.
+            <p className="mx-auto mt-5 max-w-2xl text-balance text-sm leading-relaxed text-zinc-600 sm:text-base">
+              Conecta todas tus redes sociales, tus enlaces y la página web de
+              tu marca personal o empresa con{" "}
+              <strong className="text-zinc-950">Linnk.Pro</strong>.
             </p>
 
             {/* Input que redirige automáticamente a /chat al hacer clic */}
             <div className="mt-10">
               <LandingTriggerInput />
             </div>
+
+            <div
+              role="img"
+              aria-label="Instagram, Facebook, YouTube, mensajes, enlaces y tu sitio web se reúnen en linnk.pro/tu-marca"
+              className="mx-auto mt-9 max-w-md text-zinc-950"
+            >
+              <div className="grid grid-cols-6 justify-items-center">
+                {[Instagram, Facebook, Youtube, MessageCircle, Link2, Globe].map(
+                  (Icon, index) => (
+                    <span
+                      key={index}
+                      className="grid size-10 place-items-center rounded-xl border border-zinc-200 bg-white shadow-sm sm:size-12 sm:rounded-2xl"
+                    >
+                      <Icon size={21} strokeWidth={1.8} aria-hidden="true" />
+                    </span>
+                  )
+                )}
+              </div>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 360 68"
+                className="block w-full"
+                fill="none"
+                stroke="#a1a1aa"
+                strokeWidth="1.25"
+              >
+                {[30, 90, 150, 210, 270, 330].map((x) => (
+                  <path
+                    key={x}
+                    d={`M${x} 0 V10 C${x} 43 180 20 180 56`}
+                  />
+                ))}
+                <path d="M180 56 V68" />
+                <circle cx="180" cy="54" r="4" fill="currentColor" stroke="white" />
+              </svg>
+              <span className="inline-flex items-center gap-2 rounded-full bg-zinc-950 px-5 py-3 text-sm font-semibold text-white shadow-md">
+                <BrandMark size={18} />
+                <span>linnk.pro/<span className="text-zinc-300">tu-marca</span></span>
+              </span>
+            </div>
           </div>
 
           {/* Demostración visual sobria en Blanco y Negro: Chat vs HTML */}
-          <div className="mx-auto mt-16 grid max-w-5xl gap-5 md:grid-cols-2">
+          <div className="mx-auto mt-12 grid max-w-5xl gap-5 md:grid-cols-2">
             {/* Tarjeta 1: Creación por Chat */}
             <Link
               href="/chat"
