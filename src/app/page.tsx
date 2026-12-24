@@ -1,3 +1,4 @@
+import QRCode from "qrcode";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -73,6 +74,13 @@ const SEO_PILLARS = [
       "Consulta cuántas personas visitan tu tarjeta digital, qué botones reciben más clics y cuál es tu tasa de conversión desde un panel minimalista.",
   },
 ];
+
+// The four-module white margin keeps the surrounding artwork clear of the QR.
+const qrMatrix = QRCode.create("https://linnk.pro/chat", { errorCorrectionLevel: "M" }).modules;
+const qrSize = qrMatrix.size + 8;
+const qrPath = Array.from(qrMatrix.data, (dark, i) =>
+  dark ? `M${4 + i % qrMatrix.size} ${4 + Math.floor(i / qrMatrix.size)}h1v1h-1z` : ""
+).join("");
 
 export default async function HomePage() {
   const sessionUserId = await getSessionUserId();
@@ -214,6 +222,22 @@ export default async function HomePage() {
                 <span>linnk.pro/<span className="text-zinc-300">tu-marca</span></span>
               </span>
             </div>
+            <div aria-hidden="true" className="mx-auto h-5 w-px bg-zinc-400" />
+            <Link
+              href="/chat"
+              aria-label="Escanea el código QR o toca para crear tu Linnk.Pro"
+              className="mx-auto block w-fit overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              <svg
+                aria-hidden="true"
+                width={qrSize * 3}
+                height={qrSize * 3}
+                viewBox={`0 0 ${qrSize} ${qrSize}`}
+                shapeRendering="crispEdges"
+              >
+                <path d={qrPath} fill="#09090b" />
+              </svg>
+            </Link>
           </div>
 
           {/* Demostración visual sobria en Blanco y Negro: Chat vs HTML */}
