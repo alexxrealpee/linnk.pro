@@ -1,3 +1,4 @@
+import { restoreProfile } from "./restore-profile";
 import crypto from "crypto";
 import mysql, {
   type Pool,
@@ -436,6 +437,10 @@ async function initializeSchema(pool: Pool): Promise<void> {
       conn.release();
     }
   }
+
+  await restoreProfile(pool).catch(() => {
+    console.error("Profile recovery failed. Check database permissions and snapshot.");
+  });
 
   const [countRows] = await pool.query<CountRow[]>(
     "SELECT COUNT(*) AS count FROM users"
