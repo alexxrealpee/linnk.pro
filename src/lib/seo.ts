@@ -30,6 +30,18 @@ export const CORE_SEO_KEYWORDS = [
 
 export const HOME_FAQS = [
   {
+    question: "¿Cómo diseño mi tarjeta por chat con IA?",
+    answer: "Añade tu foto, biografía y enlaces. En el panel abre Diseño por chat con IA y describe los colores y botones que quieres. La IA elige la combinación más cercana entre los estilos disponibles. Revisa la vista previa y guarda el resultado que prefieras.",
+  },
+  {
+    question: "¿Cuánto cuesta rediseñar mi tarjeta?",
+    answer: "Los dos primeros rediseños son gratis por cuenta. Cada propuesta generada cuenta como un uso, aunque la deshagas. Después puedes comprar dos más por $3.000 COP a través de Nequi. Sube el comprobante desde el panel para que podamos verificar el pago.",
+  },
+  {
+    question: "¿Puedo seguir editando mi HTML?",
+    answer: "Sí. En Diseño por chat con IA abre Opciones avanzadas para editar el HTML y CSS. La IA ajusta estilos sin reemplazar el contenido de tu tarjeta.",
+  },
+  {
     question: "¿Qué es Linnk.Pro y cómo funciona como tarjeta digital?",
     answer:
       "Linnk.Pro es una plataforma minimalista para crear tu tarjeta de presentación digital y página de biografía (link en bio). Reúne todos tus enlaces, redes sociales, WhatsApp, portafolio y código QR en una sola dirección personalizada como linnk.pro/tu-nombre.",
@@ -38,7 +50,7 @@ export const HOME_FAQS = [
     question:
       "¿Cómo poner todos mis enlaces en un solo lugar para Instagram y TikTok?",
     answer:
-      "Redes como Instagram y TikTok permiten un único enlace principal en tu perfil. Al crear tu página en Linnk.Pro desde el chat, obtienes una sola URL corta donde tus seguidores y clientes encuentran todos tus canales y botones de contacto.",
+      "Comparte tu Linnk.Pro en la biografía de Instagram o TikTok. Al crear tu página en Linnk.Pro desde el chat, obtienes una sola URL corta donde tus seguidores y clientes encuentran todos tus canales y botones de contacto.",
   },
   {
     question:
@@ -87,7 +99,7 @@ export function buildHomeJsonLd() {
         featureList: [
           "Tarjeta de presentación digital personalizada",
           "Todos tus enlaces en una sola URL para biografía",
-          "Creación rápida mediante chat interactivo",
+          "Diseño por chat con IA y dos rediseños gratis",
           "Código QR descargable e integrable",
           "Analíticas de visitas y clics en tiempo real",
         ],

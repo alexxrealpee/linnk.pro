@@ -59,6 +59,7 @@ test("Free pair, invalid AI, paywall, manual approval, replay and paid pair", as
     },
   };
   const route = {};
+  let modelRequest;
   const js = ts.transpileModule(
     fs.readFileSync("src/app/api/redesign/route.ts", "utf8"),
     {
@@ -71,10 +72,12 @@ test("Free pair, invalid AI, paywall, manual approval, replay and paid pair", as
   new Function("exports", "require", "fetch", "process", js)(
     route,
     (k) => mocks[k] || require(k),
-    async () =>
-      Response.json({
+    async (_, options) => {
+      modelRequest = JSON.parse(JSON.parse(options.body).messages[1].content);
+      return Response.json({
         choices: [{ message: { content: JSON.stringify(design) } }],
-      }),
+      });
+    },
     { env: { OPENAI_API_KEY: "mock" } },
   );
   async function post(action, data = {}) {
@@ -114,8 +117,25 @@ test("Free pair, invalid AI, paywall, manual approval, replay and paid pair", as
   assert.equal((await post("generate", input)).status, 409);
   input.version = 1;
   input.published = false;
-  design.themeId = "paper";
-  assert.equal((await post("generate", input)).status, 200);
+  assert.equal(
+    (await post("generate", { ...input, instruction: "x".repeat(401) })).status,
+    400,
+  );
+  assert.equal(wallet.credits, 1);
+  const before = saved;
+  design = { themeId: "minimal", buttonStyle: "sharp" };
+  const guided = {
+    ...input,
+    instruction: "Solo botones rectos",
+    previousRequest: "Fondo blanco",
+    htmlCard: true,
+    customHtml: "private",
+  };
+  assert.equal((await post("generate", guided)).status, 200);
+  assert.equal(modelRequest.instruction, guided.instruction);
+  assert.equal(modelRequest.previousRequest, guided.previousRequest);
+  assert.equal(modelRequest.customHtml, undefined);
+  assert.equal(saved, before);
   assert.equal((await post("generate", input)).status, 402);
   assert.equal((await post("receipt", Buffer.from("invalid"))).status, 400);
   const png = Buffer.from(

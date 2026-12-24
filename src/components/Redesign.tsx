@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { THEMES, BUTTON_STYLES } from "@/lib/themes";
 import { Sparkles } from "lucide-react";
 import type { PublicProfile } from "@/types";
 
@@ -37,6 +38,8 @@ export function Redesign({
   disabled?: boolean;
   htmlPreview?: boolean;
 }) {
+  const [instruction, setInstruction] = useState("");
+  const [turns, setTurns] = useState<{ request: string; reply: string }[]>([]);
   const [wallet, setWallet] = useState<Balance>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -63,7 +66,14 @@ export function Redesign({
       clearInterval(timer);
     };
   }, [pending, eligible]);
-  if (!eligible || !wallet) return null;
+  if (!eligible) return null;
+  if (!wallet)
+    return htmlPreview ? (
+      <p className="my-4 text-sm text-zinc-500">
+        Esperando conexión con el asistente. Puedes editar el código en las
+        opciones avanzadas.
+      </p>
+    ) : null;
   async function run(upload = false) {
     if (!wallet || busy) return;
     setMessage("");
@@ -86,6 +96,11 @@ export function Redesign({
         ? await call("receipt", file)
         : await call("generate", {
             published,
+            instruction: instruction.trim() || undefined,
+            previousRequest: instruction.trim()
+              ? turns.at(-1)?.request
+              : undefined,
+            htmlCard: Boolean(profile.customHtml?.trim()),
             version: wallet.version,
             themeId: profile.themeId,
             buttonStyle: profile.buttonStyle,
@@ -101,9 +116,42 @@ export function Redesign({
         modal.current?.close();
         setFile(undefined);
       } else {
-        onDesign(result.style);
+        const choice: Style = result.style;
+        const palette = profile.customHtml?.trim()
+          ? {
+              minimal: "Blanco",
+              obsidian: "Negro",
+              aurora: "Lavanda",
+              ocean: "Azul claro",
+              sunset: "Naranja",
+              forest: "Verde",
+              paper: "Crema",
+              midnight: "Azul noche",
+            }[choice.themeId]
+          : THEMES[choice.themeId].name;
+        const shape = BUTTON_STYLES.find(
+          (item) => item.id === choice.buttonStyle,
+        )?.label;
+        setTurns((prev) => [
+          ...prev.slice(-1),
+          {
+            request: instruction.trim() || "Sorpréndeme",
+            reply:
+              "Te propongo el tema " +
+              palette +
+              " y botones de estilo " +
+              shape +
+              ".",
+          },
+        ]);
+        setInstruction("");
+        onDesign(choice);
         setMessage(
-          published ? "Nuevo diseño publicado." : htmlPreview ? "" : "Diseño listo para publicar.",
+          published
+            ? "Nuevo diseño publicado."
+            : htmlPreview
+              ? ""
+              : "Diseño listo para publicar.",
         );
       }
     } catch (e) {
@@ -118,6 +166,61 @@ export function Redesign({
   }
   return (
     <section className="my-4 space-y-2 rounded-2xl border border-zinc-200 bg-white p-4 text-sm text-zinc-950">
+      <div className="space-y-3 pb-2" aria-live="polite">
+        <p className="w-fit rounded-2xl rounded-bl-sm bg-zinc-100 px-4 py-3">
+          ¿Qué estilo quieres para tu tarjeta? Puedo ajustar los colores y la
+          forma de los botones.
+        </p>
+        {turns.map((turn, index) => (
+          <div key={index} className="space-y-3">
+            <p className="ml-auto w-fit max-w-[90%] break-words rounded-2xl rounded-br-sm bg-zinc-950 px-4 py-3 text-white">
+              {turn.request}
+            </p>
+            <p className="w-fit rounded-2xl rounded-bl-sm bg-zinc-100 px-4 py-3">
+              {turn.reply}
+            </p>
+          </div>
+        ))}
+      </div>
+      {!pending && (
+        <>
+          <div className="flex flex-wrap gap-2">
+            {[
+              "Negro con botones redondos",
+              "Blanco con botones rectos",
+              "Tonos verdes",
+            ].map((example) => (
+              <button
+                type="button"
+                key={example}
+                onClick={() => setInstruction(example)}
+                className="rounded-full border border-zinc-200 px-3 py-2 text-xs hover:bg-zinc-100"
+              >
+                {example}
+              </button>
+            ))}
+          </div>
+          <textarea
+            aria-label="Instrucciones de diseño"
+            rows={2}
+            maxLength={400}
+            className="block w-full resize-none rounded-xl border border-zinc-300 p-3 text-base focus:border-black sm:text-sm"
+            placeholder={
+              turns.length
+                ? "¿Qué quieres ajustar?"
+                : "Describe tu estilo o déjalo en manos de la IA…"
+            }
+            value={instruction}
+            onChange={(e) => setInstruction(e.target.value)}
+          />
+          <p className="text-xs text-zinc-500">
+            Cada propuesta usa un rediseño.{" "}
+            {published
+              ? "El cambio se publica al instante."
+              : "Revisa la vista previa antes de publicar."}
+          </p>
+        </>
+      )}
       <button
         type="button"
         className={primary + " w-full"}
@@ -129,7 +232,11 @@ export function Redesign({
           ? "Comprobante en revisión"
           : busy
             ? "Procesando…"
-            : "Rediseñar con IA"}
+            : !wallet.credits
+              ? "Ver opciones de pago"
+              : instruction.trim()
+                ? "Enviar a la IA"
+                : "Rediseñar con IA"}
       </button>
       <p className="text-xs text-zinc-600" aria-live="polite">
         {pending
@@ -145,17 +252,8 @@ export function Redesign({
       </p>
       {!!wallet.credits && (
         <p className="text-xs text-zinc-500">
-          La IA usa tu biografía y los títulos de tus enlaces para elegir otro
-          tema y estilo de botones.{" "}
-          {published
-            ? "El cambio se publica al instante."
-            : "Verás el cambio en la vista previa."}
-        </p>
-      )}
-      {htmlPreview && !!wallet.credits && (
-        <p className="text-xs text-zinc-600">
-          Cada propuesta usa un rediseño. Se aplican colores y estilos de botones
-          al HTML. Revisa la vista previa y guarda para publicar.
+          La IA recibe tus indicaciones, la biografía y los títulos de tus
+          enlaces. No incluyas datos privados.
         </p>
       )}
       {message && <p role="status">{message}</p>}

@@ -6,19 +6,21 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Code2, Loader2, MessageSquare } from "lucide-react";
 import { BrandMark } from "@/components/BrandLogo";
 
-export function LandingTriggerInput() {
+export function LandingTriggerInput({signedIn = false}: {signedIn?: boolean}) {
+  const chatUrl = signedIn ? "/dashboard?tab=ia" : "/chat";
+  const htmlUrl = signedIn ? "/dashboard?tab=html" : "/chat?mode=html";
   const router = useRouter();
   const [navigating, setNavigating] = useState(false);
 
   useEffect(() => {
-    router.prefetch("/chat");
-    router.prefetch("/chat?mode=html");
-  }, [router]);
+    router.prefetch(chatUrl);
+    router.prefetch(htmlUrl);
+  }, [router, chatUrl, htmlUrl]);
 
   function goToChat() {
     if (navigating) return;
     setNavigating(true);
-    router.push("/chat");
+    router.push(chatUrl);
   }
 
   return (
@@ -43,7 +45,7 @@ export function LandingTriggerInput() {
             readOnly
             onFocus={goToChat}
             onClick={goToChat}
-            placeholder="Haz clic aquí para empezar a diseñar tu linnk.pro..."
+            placeholder={signedIn ? "Rediseña tu tarjeta" : "Crea tu tarjeta"}
             className="w-full bg-transparent py-2 text-sm text-zinc-950 outline-none placeholder:text-zinc-400 sm:text-base cursor-text"
           />
         </div>
@@ -65,19 +67,19 @@ export function LandingTriggerInput() {
 
       <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-zinc-500">
         <Link
-          href="/chat"
+          href={chatUrl}
           className="inline-flex items-center gap-1.5 font-medium text-zinc-900 transition hover:underline underline-offset-4"
         >
           <MessageSquare size={13} />
-          Crear conversando en el chat
+          Diseñar por chat con IA
         </Link>
         <span className="text-zinc-300">·</span>
         <Link
-          href="/chat?mode=html"
+          href={htmlUrl}
           className="inline-flex items-center gap-1.5 font-medium text-zinc-900 transition hover:underline underline-offset-4"
         >
           <Code2 size={14} />
-          Pegar mi propio bloque HTML
+          Usar mi HTML
         </Link>
       </div>
     </div>

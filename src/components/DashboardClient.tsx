@@ -1,14 +1,12 @@
 "use client";
 
-import { Redesign } from "./Redesign";
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BarChart3,
   Check,
-  Code2,
+  Sparkles,
   Copy,
   ExternalLink,
   Link2,
@@ -37,8 +35,8 @@ const TAB_META: Record<TabId, { title: string; subtitle: string }> = {
     subtitle: "Agrega, ordena y activa los botones de tu perfil.",
   },
   html: {
-    title: "Bloque HTML",
-    subtitle: "Diseña tu página a pantalla completa con tu propio código.",
+    title: "Diseño por chat con IA",
+    subtitle: "Describe tu estilo y revisa el resultado antes de guardarlo.",
   },
   share: {
     title: "Compartir y QR",
@@ -65,6 +63,10 @@ export function DashboardClient({
     Partial<DashboardProfile>
   >({});
   const [activeTab, setActiveTab] = useState<TabId>("links");
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab === "ia" || tab === "html") setActiveTab("html");
+  }, []);
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
@@ -128,7 +130,7 @@ export function DashboardClient({
   const desktopTabs: { id: TabId; label: string; icon: typeof Link2 }[] = [
     { id: "links", label: "Enlaces", icon: Link2 },
     { id: "appearance", label: "Apariencia", icon: Palette },
-    { id: "html", label: "Bloque HTML", icon: Code2 },
+    { id: "html", label: "Diseño por chat con IA", icon: Sparkles },
     { id: "analytics", label: "Analíticas", icon: BarChart3 },
     { id: "share", label: "Compartir & QR", icon: QrCode },
   ];
@@ -141,7 +143,7 @@ export function DashboardClient({
     isAvatar?: boolean;
   }[] = [
     { id: "links", label: "Enlaces", icon: Link2 },
-    { id: "html", label: "HTML", icon: Code2 },
+    { id: "html", label: "Chat IA", icon: Sparkles },
     { id: "share", label: "Compartir", icon: QrCode },
     { id: "analytics", label: "Analíticas", icon: BarChart3 },
     { id: "appearance", label: "Perfil", isAvatar: true },
@@ -290,10 +292,10 @@ export function DashboardClient({
           </div>
 
           {activeTab === "links" && (
-            <Redesign profile={profile} published onDesign={(style) => {
-              setProfile(prev => ({ ...prev, ...style }));
-              if (window.innerWidth < 768) setMobilePreviewOpen(true);
-            }} />
+            <button type="button" onClick={() => handleTabChange("html")}
+              className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-950 px-4 py-3 text-sm font-semibold text-white">
+              <Sparkles size={16} /> Diseñar por chat con IA
+            </button>
           )}
           {activeTab === "links" && (
             <LinksTab
@@ -353,7 +355,6 @@ export function DashboardClient({
                 <ProfileView
                   profile={previewProfile}
                   mode="preview"
-                  forceHtmlCanvas={activeTab === "html"}
                 />
               </div>
             </div>
@@ -444,7 +445,6 @@ export function DashboardClient({
                 <ProfileView
                   profile={previewProfile}
                   mode="preview"
-                  forceHtmlCanvas={activeTab === "html"}
                 />
               </div>
             </div>

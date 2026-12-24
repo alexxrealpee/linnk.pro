@@ -3,7 +3,7 @@
 import { Redesign } from "@/components/Redesign";
 import { redesignHtml } from "@/lib/html-redesign";
 import { useState } from "react";
-import { Code2, Loader2, Save, Trash2 } from "lucide-react";
+import { Sparkles, Loader2, Save, Trash2 } from "lucide-react";
 import type { DashboardProfile } from "@/types";
 
 interface HtmlTabProps {
@@ -70,8 +70,18 @@ export function HtmlTab({
   onNotify,
 }: HtmlTabProps) {
   const [customHtml, setCustomHtml] = useState(profile.customHtml || "");
-  const [previous, setPrevious] = useState<string>();
-  const [style, setStyle] = useState<Pick<DashboardProfile, "themeId" | "buttonStyle">>();
+  const [previous, setPrevious] = useState<{
+    html: string;
+    style?: Pick<DashboardProfile, "themeId" | "buttonStyle">;
+  }>();
+  const [style, setStyle] =
+    useState<Pick<DashboardProfile, "themeId" | "buttonStyle">>();
+  const dirty =
+    customHtml !== (profile.customHtml || "") ||
+    (!customHtml.trim() &&
+      style &&
+      (style.themeId !== profile.themeId ||
+        style.buttonStyle !== profile.buttonStyle));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,25 +92,31 @@ export function HtmlTab({
       const res = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customHtml: nextHtml,
-          customHtmlPosition: "full",
-        }),
+        body: JSON.stringify(
+          nextHtml.trim()
+            ? { customHtml: nextHtml, customHtmlPosition: "full" }
+            : {
+                ...style,
+                ...(profile.customHtml?.trim() ? { customHtml: "" } : {}),
+              },
+        ),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "No pudimos guardar el diseño HTML.");
+        setError(data.error || "No pudimos guardar el diseño.");
         return;
       }
       if (data.profile) {
+        setCustomHtml(data.profile.customHtml || "");
         setPrevious(undefined);
         onProfileChange(data.profile);
-        onClearPreviewKeys(["customHtml", "customHtmlPosition"]);
-        onNotify(
-          nextHtml.trim()
-            ? "Diseño HTML completo activado"
-            : "Se restauró el perfil normal de enlaces"
-        );
+        onClearPreviewKeys([
+          "customHtml",
+          "customHtmlPosition",
+          "themeId",
+          "buttonStyle",
+        ]);
+        onNotify("Diseño guardado");
       }
     } catch {
       setError("Error de conexión al guardar el código HTML.");
@@ -111,6 +127,8 @@ export function HtmlTab({
 
   function handleChangeHtml(val: string) {
     setPrevious(undefined);
+    setStyle(undefined);
+    onClearPreviewKeys(["themeId", "buttonStyle"]);
     setCustomHtml(val);
     onPreviewPatch({ customHtml: val, customHtmlPosition: "full" });
   }
@@ -119,102 +137,133 @@ export function HtmlTab({
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (saving || !dirty) return;
+        if (
+          !customHtml.trim() &&
+          profile.customHtml?.trim() &&
+          !window.confirm(
+            "¿Quitar el HTML guardado y volver al perfil de enlaces?",
+          )
+        )
+          return;
         void saveHtml(customHtml);
       }}
       className="space-y-5"
     >
       <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-950">
-              <Code2 size={16} />
-              Diseño completo con tu propio HTML
-            </h3>
-            <p className="mt-0.5 text-xs leading-relaxed text-zinc-500">
-              Tu código se renderiza dentro de un <code>&lt;div&gt;</code> que
-              abarca <strong>todo el diseño del dispositivo</strong> de borde a
-              borde. Si lo dejas vacío y guardas, se muestra tu perfil normal de
-              enlaces.
-            </p>
-          </div>
-
-          {customHtml.trim() && (
-            <button
-              type="button"
-              onClick={() => {
-                setCustomHtml("");
-                onPreviewPatch({ customHtml: "" });
-                void saveHtml("");
-              }}
-              className="inline-flex items-center gap-1 rounded-xl border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
-            >
-              <Trash2 size={13} />
-              Quitar HTML y volver al perfil normal
-            </button>
-          )}
-        </div>
-
-        {/* Plantillas base en un div full-device */}
-        <div className="mt-5">
-          <span className="mb-1.5 block text-xs font-medium text-zinc-600">
-            Estructura base <code>&lt;div&gt;</code> (opcional)
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {HTML_STARTER_SNIPPETS.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => handleChangeHtml(s.code)}
-                className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-zinc-950 hover:text-zinc-950 cursor-pointer"
-              >
-                +{s.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Editor de código dentro del div del dispositivo */}
-        <div className="mt-4">
-          <div className="mb-1.5 flex items-center justify-between">
-            <label className="text-xs font-medium text-zinc-600">
-              Código HTML / CSS del dispositivo
-            </label>
-            <span className="text-[11px] text-zinc-400">
-              {customHtml.length.toLocaleString("es-ES")} caracteres
-            </span>
-          </div>
-          <textarea
-            rows={15}
-            value={customHtml}
-            onChange={(e) => handleChangeHtml(e.target.value)}
-            spellCheck={false}
-            placeholder={`<div style="width:100%;min-height:100vh;padding:32px 20px;background:#ffffff;color:#09090b;">\n  <!-- Pega aquí tu diseño HTML completo -->\n  <h1>Mi página personalizada</h1>\n</div>`}
-            className="w-full rounded-xl border border-zinc-300 bg-zinc-950 p-4 font-mono text-xs leading-relaxed text-zinc-100 outline-none focus:border-zinc-950"
-          />
-        </div>
-
-        {customHtml.trim() && (customHtml.length > 247000 ? (
+        <h3 className="flex items-center gap-2 font-semibold text-zinc-950">
+          <Sparkles size={17} /> Diseño por chat con IA
+        </h3>
+        {customHtml.length > 247000 ? (
           <p>Reduce el HTML a 247.000 caracteres para rediseñar.</p>
+        ) : profile.profileLayout === "showcase" && !customHtml.trim() ? (
+          <p className="my-4 text-sm">
+            Elige el diseño minimalista en Apariencia para usar el chat con IA.
+          </p>
         ) : (
           <Redesign
-            profile={{ ...profile, ...style }}
+            profile={{ ...profile, ...style, customHtml }}
             htmlPreview
             published={false}
             disabled={saving}
             onDesign={(next) => {
-              handleChangeHtml(redesignHtml(customHtml, next.themeId, next.buttonStyle));
+              setPrevious({ html: customHtml, style });
               setStyle(next);
-              setPrevious(customHtml);
+              if (customHtml.trim()) {
+                const html = redesignHtml(
+                  customHtml,
+                  next.themeId,
+                  next.buttonStyle,
+                );
+                setCustomHtml(html);
+                onPreviewPatch({
+                  customHtml: html,
+                  customHtmlPosition: "full",
+                });
+              } else onPreviewPatch(next);
             }}
           />
-        ))}
-        {previous !== undefined && (
-          <button type="button" disabled={saving} className="text-sm underline"
-            onClick={() => handleChangeHtml(previous)}>
+        )}
+        {previous && (
+          <button
+            type="button"
+            disabled={saving}
+            className="mb-4 text-sm underline"
+            onClick={() => {
+              setCustomHtml(previous.html);
+              setStyle(previous.style);
+              onPreviewPatch({
+                customHtml: previous.html,
+                themeId: profile.themeId,
+                buttonStyle: profile.buttonStyle,
+                ...previous.style,
+              });
+              setPrevious(undefined);
+            }}
+          >
             Deshacer último rediseño
           </button>
         )}
+        <details
+          open={
+            typeof window !== "undefined" &&
+            new URLSearchParams(window.location.search).get("tab") === "html"
+          }
+          className="border-t border-zinc-200 pt-4"
+        >
+          <summary className="cursor-pointer text-sm font-medium text-zinc-600">
+            Opciones avanzadas · Editar HTML y CSS
+          </summary>
+          {customHtml.trim() && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => handleChangeHtml("")}
+              className="mt-3 inline-flex items-center gap-2 text-xs text-zinc-600"
+            >
+              <Trash2 size={13} /> Volver al perfil de enlaces en la vista
+              previa
+            </button>
+          )}
+          {/* Plantillas base en un div full-device */}
+          <div className="mt-5">
+            <span className="mb-1.5 block text-xs font-medium text-zinc-600">
+              Estructura base <code>&lt;div&gt;</code> (opcional)
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {HTML_STARTER_SNIPPETS.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => handleChangeHtml(s.code)}
+                  className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-zinc-950 hover:text-zinc-950 cursor-pointer"
+                >
+                  +{s.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
+          {/* Editor de código dentro del div del dispositivo */}
+          <div className="mt-4">
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="text-xs font-medium text-zinc-600">
+                Código HTML / CSS del dispositivo
+              </label>
+              <span className="text-[11px] text-zinc-400">
+                {customHtml.length.toLocaleString("es-ES")} caracteres
+              </span>
+            </div>
+            <textarea
+              rows={15}
+              value={customHtml}
+              onChange={(e) => handleChangeHtml(e.target.value)}
+              spellCheck={false}
+              placeholder={`<div style="width:100%;min-height:100vh;padding:32px 20px;background:#ffffff;color:#09090b;">\n  <!-- Pega aquí tu diseño HTML completo -->\n  <h1>Mi página personalizada</h1>\n</div>`}
+              className="w-full rounded-xl border border-zinc-300 bg-zinc-950 p-4 font-mono text-xs leading-relaxed text-zinc-100 outline-none focus:border-zinc-950"
+            />
+          </div>
+        </details>
         {error && (
           <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
             {error}
@@ -224,7 +273,7 @@ export function HtmlTab({
         <div className="mt-4 flex justify-end">
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || !dirty}
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-3 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-60 sm:w-auto sm:py-2.5 cursor-pointer"
           >
             {saving ? (
@@ -232,7 +281,7 @@ export function HtmlTab({
             ) : (
               <Save size={14} />
             )}
-            Guardar diseño HTML
+            Guardar diseño
           </button>
         </div>
       </div>

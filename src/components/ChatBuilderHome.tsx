@@ -1173,7 +1173,7 @@ export function ChatBuilderHome({
                 }`}
               >
                 <MessageSquare size={13} />
-                Diseñar por Chat
+                Diseño por chat con IA
               </button>
               <button
                 type="button"
@@ -1185,7 +1185,7 @@ export function ChatBuilderHome({
                 }`}
               >
                 <Code2 size={14} />
-                Bloque HTML
+                HTML avanzado
               </button>
             </div>
 

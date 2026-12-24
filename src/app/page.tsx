@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   BarChart3,
   Code2,
+  Sparkles,
   Facebook,
   Globe,
   Instagram,
@@ -26,21 +27,21 @@ export const dynamic = "force-dynamic";
 const STEPS = [
   {
     number: "01",
-    title: "Diseña en el chat o pega tu HTML",
+    title: "Crea tu tarjeta en el chat",
     description:
-      "Haz clic en el campo superior para abrir el chat: elige tu URL, sube foto de perfil, foto de fondo y pega tus enlaces, o inserta tu propio bloque HTML/CSS.",
+      "Elige tu dirección, sube tu foto y añade tu biografía y tus enlaces. Verás la tarjeta mientras la creas.",
   },
   {
     number: "02",
-    title: "Conecta con Google antes de publicar",
+    title: "Publica y personaliza tu diseño",
     description:
-      "Cuando tu vista previa esté lista, inicia sesión con un clic usando tu cuenta de Google para vincular y publicar tu dirección linnk.pro/tu-nombre.",
+      "Inicia sesión para publicar. Desde tu panel, describe el estilo que quieres y prueba dos rediseños gratis con IA.",
   },
   {
     number: "03",
-    title: "Comparte y edita desde tu Dashboard",
+    title: "Comparte tu enlace o tu QR",
     description:
-      "Descarga tu código QR, comparte tu tarjeta digital en Instagram, TikTok o WhatsApp y edita tus enlaces o bloques HTML cuando quieras.",
+      "Copia tu enlace en la biografía de tus redes o descarga tu QR para imprimirlo. Puedes actualizar tu tarjeta desde el panel.",
   },
 ];
 
@@ -57,14 +58,14 @@ const SEO_PILLARS = [
     tag: "Tu biografía",
     title: "El enlace definitivo para tu bio en Instagram y TikTok",
     description:
-      "Supera el límite de un único enlace en redes sociales. Dirige a tus seguidores hacia tus canales oficiales, tienda online, reservas o contenido reciente.",
+      "Reúne tus redes en una sola dirección. Dirige a tus seguidores hacia tus canales oficiales, tienda online, reservas o contenido reciente.",
   },
   {
-    icon: Code2,
-    tag: "Bloque HTML libre",
-    title: "Libertad total para insertar tu propio código HTML",
+    icon: Sparkles,
+    tag: "Diseño por chat con IA",
+    title: "Prueba otro estilo sin empezar de cero",
     description:
-      "¿Tienes tu propio diseño en HTML y CSS? Pégalo en bloque arriba o debajo de tus enlaces, o reemplaza toda la página con tu maquetación personalizada.",
+      "Pide otra combinación de colores y botones. Revisa la propuesta en el panel y decide si quieres guardarla. Tu foto, tu texto y tus enlaces se conservan.",
   },
   {
     icon: BarChart3,
@@ -110,8 +111,8 @@ export default async function HomePage() {
             <a href="#como-funciona" className="transition hover:text-zinc-950">
               Cómo funciona
             </a>
-            <a href="#bloque-html" className="transition hover:text-zinc-950">
-              Bloque HTML
+            <a href="#diseno-ia" className="transition hover:text-zinc-950">
+              Diseño con IA
             </a>
             <a href="#caracteristicas" className="transition hover:text-zinc-950">
               Tarjeta digital
@@ -125,10 +126,10 @@ export default async function HomePage() {
             {user ? (
               <>
                 <Link
-                  href="/chat"
+                  href="/dashboard?tab=ia"
                   className="hidden rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 sm:inline-block"
                 >
-                  Abrir estudio
+                  Chat con IA
                 </Link>
                 <Link
                   href="/dashboard"
@@ -173,14 +174,14 @@ export default async function HomePage() {
             </h1>
 
             <p className="mx-auto mt-5 max-w-2xl text-balance text-sm leading-relaxed text-zinc-600 sm:text-base">
-              Conecta todas tus redes sociales, tus enlaces y la página web de
-              tu marca personal o empresa con{" "}
-              <strong className="text-zinc-950">Linnk.Pro</strong>.
+              Conecta tus redes sociales, tus enlaces y tu página web con{" "}
+              <strong className="text-zinc-950">Linnk.Pro</strong>. Diseña tu tarjeta
+              por chat con IA y compártela con un enlace o un código QR.
             </p>
 
             {/* Input que redirige automáticamente a /chat al hacer clic */}
             <div className="mt-10">
-              <LandingTriggerInput />
+              <LandingTriggerInput signedIn={Boolean(user)} />
             </div>
 
             <div
@@ -244,14 +245,14 @@ export default async function HomePage() {
           <div className="mx-auto mt-12 grid max-w-5xl gap-5 md:grid-cols-2">
             {/* Tarjeta 1: Creación por Chat */}
             <Link
-              href="/chat"
+              href={user ? "/dashboard?tab=ia" : "/chat"}
               className="group flex flex-col justify-between rounded-2xl border border-zinc-200 bg-zinc-50 p-6 transition hover:border-zinc-950"
             >
               <div>
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">
                     <MessageSquare size={13} />
-                    Modo 01 · Asistente por Chat
+                    01 · Diseño por chat con IA
                   </span>
                   <ArrowUpRight
                     size={16}
@@ -259,40 +260,39 @@ export default async function HomePage() {
                   />
                 </div>
                 <h2 className="mt-3 text-lg font-semibold text-zinc-950">
-                  Créalo conversando en menos de un minuto
+                  Dile al chat cómo quieres tu tarjeta
                 </h2>
                 <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">
-                  El chat verifica tu URL, recorta tu foto de perfil, aplica tu
-                  imagen de fondo y organiza tus botones de WhatsApp, Instagram,
-                  TikTok o tienda mientras ves el resultado en vivo.
+                  Añade tu foto, biografía y enlaces. Luego pide a la IA que
+                  ajuste los colores y los botones de tu tarjeta.
                 </p>
               </div>
 
               <div className="mt-6 space-y-2 rounded-xl border border-zinc-200 bg-white p-4 text-xs">
                 <div className="flex items-center gap-2 text-zinc-600">
                   <BrandMark size={13} className="text-zinc-950" />
-                  <span>¿Qué nombre quieres para tu enlace?</span>
+                  <span>¿Qué estilo te gustaría probar?</span>
                 </div>
                 <div className="ml-auto w-fit rounded-lg bg-zinc-950 px-3 py-1.5 font-medium text-white">
-                  linnk.pro/estudio-norte
+                  Fondo negro y botones redondos.
                 </div>
                 <div className="flex items-center gap-2 text-zinc-600">
                   <BrandMark size={13} className="text-zinc-950" />
-                  <span>Disponible. Sube tu foto o pega tus enlaces.</span>
+                  <span>Te propongo el tema Negro y botones de estilo Píldora.</span>
                 </div>
               </div>
             </Link>
 
             {/* Tarjeta 2: Bloque HTML Propio */}
             <Link
-              href="/chat?mode=html"
+              href={user ? "/dashboard?tab=html" : "/chat?mode=html"}
               className="group flex flex-col justify-between rounded-2xl border border-zinc-200 bg-zinc-50 p-6 transition hover:border-zinc-950"
             >
               <div>
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">
                     <Code2 size={14} />
-                    Modo 02 · Bloque HTML Propio
+                    02 · Opción avanzada
                   </span>
                   <ArrowUpRight
                     size={16}
@@ -300,12 +300,11 @@ export default async function HomePage() {
                   />
                 </div>
                 <h2 className="mt-3 text-lg font-semibold text-zinc-950">
-                  Pega tu propio HTML y diséñalo a tu manera
+                  ¿Ya tienes tu diseño en HTML?
                 </h2>
                 <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">
-                  Inserta bloques HTML y CSS personalizados arriba o debajo de
-                  tus enlaces, o reemplaza toda la tarjeta con tu propio código
-                  sin plantillas rígidas.
+                  Pega tu HTML y CSS, revisa la vista previa y publica tu
+                  tarjeta. Después puedes probar otros estilos desde el chat con IA.
                 </p>
               </div>
 
@@ -362,61 +361,35 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Bloque destacado Blanco sobre Negro sólido (sin degradados): HTML Personalizado */}
+        {/* Paquetes de rediseño */}
         <section
-          id="bloque-html"
+          id="diseno-ia"
           className="border-b border-zinc-900 bg-zinc-950 px-4 py-20 text-white sm:px-6"
         >
           <div className="mx-auto grid max-w-5xl items-center gap-10 md:grid-cols-12">
             <div className="md:col-span-7">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1 text-xs font-medium text-zinc-300">
-                <Code2 size={13} />
-                Control creativo total
+                <Sparkles size={13} /> Diseño por chat con IA
               </span>
               <h2 className="mt-4 text-2xl font-bold tracking-tight sm:text-4xl">
-                Agrega tu propio bloque HTML y diséñalo exactamente como quieras
+                Tus primeros dos rediseños son gratis.
               </h2>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-400">
-                Si ya tienes una tarjeta maquetada, un catálogo, una tabla de
-                servicios o un bloque generado con código, solo pega tu HTML y
-                publícalo bajo tu dirección{" "}
-                <strong className="text-white">linnk.pro/tu-nombre</strong>.
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-300">
+                Cada propuesta usa un rediseño, incluso si decides deshacerla.
+                Si quieres seguir probando, recibe dos más por $3.000 COP.
               </p>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Link
-                  href="/chat?mode=html"
-                  className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-semibold text-zinc-950 transition hover:bg-zinc-200"
-                >
-                  <Code2 size={15} />
-                  Abrir editor de Bloque HTML
-                </Link>
-                <Link
-                  href="/chat"
-                  className="inline-flex items-center gap-2 rounded-xl border border-zinc-800 px-5 py-3 text-xs font-semibold text-white transition hover:bg-zinc-900"
-                >
-                  Diseñar con el Chat
-                  <ArrowRight size={14} />
-                </Link>
-              </div>
+              <Link href={user ? "/dashboard?tab=ia" : "/chat"}
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-zinc-950">
+                {user ? "Abrir chat de diseño" : "Crear mi tarjeta gratis"} <ArrowRight size={15} />
+              </Link>
             </div>
-
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5 md:col-span-5">
-              <div className="flex items-center justify-between border-b border-zinc-800 pb-3 text-xs text-zinc-400">
-                <span className="font-mono">bloque-personalizado.html</span>
-                <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] uppercase text-zinc-300">
-                  HTML + CSS
-                </span>
-              </div>
-              <pre className="mt-3 overflow-x-auto font-mono text-xs leading-relaxed text-zinc-200">
-{`<div style="border:1px solid #000;
-  padding:20px;border-radius:16px;">
-  <h3>Estudio Minimal</h3>
-  <p>Arquitectura & Diseño</p>
-  <a href="https://wa.me/...">
-    Contactar ahora →
-  </a>
-</div>`}
-              </pre>
+            <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6 md:col-span-5">
+              <p className="text-sm text-zinc-300">Paquete de 2 rediseños</p>
+              <p className="mt-2 text-4xl font-bold tracking-tight">$3.000 <span className="text-sm">COP</span></p>
+              <p className="mt-4 text-sm leading-relaxed text-zinc-300">
+                Paga por Nequi y sube el comprobante desde el panel.
+                Activamos tus dos rediseños cuando verifiquemos el pago.
+              </p>
             </div>
           </div>
         </section>
@@ -480,8 +453,7 @@ export default async function HomePage() {
               Preguntas frecuentes
             </h2>
             <p className="mt-2 text-sm text-zinc-500">
-              Respuestas claras sobre tu tarjeta digital, biografía y bloques
-              HTML en Linnk.Pro.
+              Cómo crear tu tarjeta, rediseñarla con IA y compartirla.
             </p>
 
             <div className="mt-8 divide-y divide-zinc-200 border-y border-zinc-200">
@@ -509,11 +481,10 @@ export default async function HomePage() {
               Empieza a diseñar tu Linnk.Pro ahora
             </h2>
             <p className="mx-auto mt-3 max-w-lg text-sm text-zinc-500">
-              Haz clic en el campo para abrir el asistente o pega directamente
-              tu propio bloque HTML.
+              Empieza por tu nombre y tus enlaces. Elige el estilo con ayuda de la IA.
             </p>
             <div className="mt-8">
-              <LandingTriggerInput />
+              <LandingTriggerInput signedIn={Boolean(user)} />
             </div>
           </div>
         </section>
@@ -530,11 +501,11 @@ export default async function HomePage() {
             aria-label="Enlaces de pie de página"
             className="flex items-center gap-5"
           >
-            <Link href="/chat" className="hover:text-zinc-950">
-              Diseñar en Chat
+            <Link href={user ? "/dashboard?tab=ia" : "/chat"} className="hover:text-zinc-950">
+              Diseñar por chat con IA
             </Link>
-            <Link href="/chat?mode=html" className="hover:text-zinc-950">
-              Bloque HTML
+            <Link href={user ? "/dashboard?tab=html" : "/chat?mode=html"} className="hover:text-zinc-950">
+              HTML avanzado
             </Link>
             <Link href="/login" className="hover:text-zinc-950">
               Iniciar sesión
