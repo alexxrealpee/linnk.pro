@@ -154,11 +154,11 @@ export function HtmlTab({
     >
       <div className="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm">
         <div className="flex min-h-[400px] flex-col h-[calc(100dvh-168px-env(safe-area-inset-bottom))] md:h-[calc(100dvh-188px)]">
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-b border-zinc-100 px-3 py-3 sm:px-5">
+          <div className={`flex shrink-0 flex-wrap items-center justify-end gap-2 border-b border-zinc-100 px-3 py-3 sm:px-5 ${dirty || previous ? "" : "lg:hidden"}`}>
             <button
               type="button"
               onClick={onExpand}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-zinc-950 px-3 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 active:scale-[0.99] sm:mr-auto sm:w-auto sm:px-5 sm:text-sm"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-zinc-950 px-3 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 active:scale-[0.99] sm:mr-auto sm:w-auto sm:px-5 sm:text-sm lg:hidden"
             >
               <Eye size={17} aria-hidden="true" />
               Vista previa de tu tarjeta Link Pro

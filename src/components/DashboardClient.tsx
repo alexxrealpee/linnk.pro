@@ -72,6 +72,17 @@ export function DashboardClient({
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
 
   const designing = activeTab === "html";
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    const screen = window.matchMedia("(min-width: 64rem)");
+    const syncPreview = () => {
+      setDesktop(screen.matches);
+      if (screen.matches) setMobilePreviewOpen(false);
+    };
+    syncPreview();
+    screen.addEventListener("change", syncPreview);
+    return () => screen.removeEventListener("change", syncPreview);
+  }, []);
   const previewProfile: DashboardProfile = { ...profile, ...previewOverrides };
 
   function handleProfileUpdate(nextProfile: DashboardProfile) {
@@ -233,9 +244,9 @@ export function DashboardClient({
       </header>
 
       {/* Main Layout (pb-28 en móvil para dejar aire sobre el menú flotante inferior) */}
-      <main className="mx-auto grid max-w-7xl gap-8 px-3.5 pt-4 pb-28 sm:px-6 sm:py-7 md:pb-10 lg:grid-cols-12">
+      <main className={`mx-auto grid max-w-7xl gap-8 px-3.5 pt-4 pb-28 sm:px-6 sm:py-7 md:pb-10 ${designing ? "lg:grid-cols-[minmax(0,1fr)_320px]" : "lg:grid-cols-12"}`}>
         {/* Left: Tabs & Editor */}
-        <div className={designing ? "mx-auto w-full min-w-0 max-w-4xl lg:col-span-12" : "min-w-0 lg:col-span-7 xl:col-span-8"}>
+        <div className={designing ? "min-w-0" : "min-w-0 lg:col-span-7 xl:col-span-8"}>
           {/* Barra rápida de URL + encabezado de sección en celular */}
           <div className={designing ? "hidden" : "mb-4 space-y-3.5 md:hidden"}>
             <div className="flex items-center justify-between gap-2 rounded-2xl border border-zinc-200 bg-white p-2 pl-3.5 shadow-2xs">
@@ -279,7 +290,7 @@ export function DashboardClient({
                   key={tab.id}
                   type="button"
                   onClick={() => handleTabChange(tab.id)}
-                  className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-semibold transition cursor-pointer ${
+                  className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-1.5 xl:px-4 py-2.5 text-xs font-semibold transition cursor-pointer ${
                     isActive
                       ? "bg-zinc-950 text-white shadow-2xs"
                       : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950"
@@ -344,7 +355,7 @@ export function DashboardClient({
         </div>
 
         {/* Right: Sticky Live Mobile Preview */}
-        {!designing && <aside className="hidden lg:col-span-5 lg:block xl:col-span-4">
+        {desktop && <aside className={designing ? "hidden lg:block" : "hidden lg:col-span-5 lg:block xl:col-span-4"} aria-label="Vista previa de tu tarjeta Link Pro">
           <div className="sticky top-24 flex flex-col items-center">
             <div className="mb-3 flex items-center gap-2 text-xs font-medium text-zinc-500">
               <span className="h-1.5 w-1.5 rounded-full bg-zinc-950" />
