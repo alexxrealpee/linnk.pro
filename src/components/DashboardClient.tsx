@@ -71,6 +71,7 @@ export function DashboardClient({
   const [toast, setToast] = useState<string | null>(null);
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
 
+  const designing = activeTab === "html";
   const previewProfile: DashboardProfile = { ...profile, ...previewOverrides };
 
   function handleProfileUpdate(nextProfile: DashboardProfile) {
@@ -201,7 +202,7 @@ export function DashboardClient({
             <button
               type="button"
               onClick={() => setMobilePreviewOpen(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3 text-xs font-semibold text-zinc-800 transition active:scale-95 lg:hidden cursor-pointer"
+              className={designing ? "hidden" : "inline-flex h-9 items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3 text-xs font-semibold text-zinc-800 transition active:scale-95 lg:hidden cursor-pointer"}
             >
               <Smartphone size={14} />
               <span>Vista previa</span>
@@ -234,9 +235,9 @@ export function DashboardClient({
       {/* Main Layout (pb-28 en móvil para dejar aire sobre el menú flotante inferior) */}
       <main className="mx-auto grid max-w-7xl gap-8 px-3.5 pt-4 pb-28 sm:px-6 sm:py-7 md:pb-10 lg:grid-cols-12">
         {/* Left: Tabs & Editor */}
-        <div className="min-w-0 lg:col-span-7 xl:col-span-8">
+        <div className={designing ? "mx-auto w-full min-w-0 max-w-4xl lg:col-span-12" : "min-w-0 lg:col-span-7 xl:col-span-8"}>
           {/* Barra rápida de URL + encabezado de sección en celular */}
-          <div className="mb-4 space-y-3.5 md:hidden">
+          <div className={designing ? "hidden" : "mb-4 space-y-3.5 md:hidden"}>
             <div className="flex items-center justify-between gap-2 rounded-2xl border border-zinc-200 bg-white p-2 pl-3.5 shadow-2xs">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
@@ -320,6 +321,8 @@ export function DashboardClient({
 
           {activeTab === "html" && (
             <HtmlTab
+              preview={<ProfileView profile={previewProfile} mode="preview" />}
+              onExpand={() => setMobilePreviewOpen(true)}
               profile={profile}
               onProfileChange={handleProfileUpdate}
               onPreviewPatch={handlePreviewPatch}
@@ -342,7 +345,7 @@ export function DashboardClient({
         </div>
 
         {/* Right: Sticky Live Mobile Preview */}
-        <aside className="hidden lg:col-span-5 lg:block xl:col-span-4">
+        {!designing && <aside className="hidden lg:col-span-5 lg:block xl:col-span-4">
           <div className="sticky top-24 flex flex-col items-center">
             <div className="mb-3 flex items-center gap-2 text-xs font-medium text-zinc-500">
               <span className="h-1.5 w-1.5 rounded-full bg-zinc-950" />
@@ -359,7 +362,7 @@ export function DashboardClient({
               </div>
             </div>
           </div>
-        </aside>
+        </aside>}
       </main>
 
       {/* Menú Inferior Flotante en Celular (Cápsula oscura estilo referencia) */}
@@ -428,7 +431,7 @@ export function DashboardClient({
 
       {/* Mobile Preview Drawer */}
       {mobilePreviewOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs lg:hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs">
           <div className="relative flex flex-col items-center">
             <button
               type="button"

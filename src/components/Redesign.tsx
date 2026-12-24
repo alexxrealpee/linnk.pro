@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { THEMES, BUTTON_STYLES } from "@/lib/themes";
-import { Sparkles } from "lucide-react";
+import { ArrowUp, Sparkles } from "lucide-react";
 import type { PublicProfile } from "@/types";
 
 type Style = Pick<PublicProfile, "themeId" | "buttonStyle">;
@@ -46,6 +46,12 @@ export function Redesign({
   const [file, setFile] = useState<File>();
   const modal = useRef<HTMLDialogElement>(null);
   const loading = useRef<HTMLDialogElement>(null);
+  const thread = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const box = thread.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [turns, message, busy]);
   const pending = wallet?.state === "pending";
   const eligible =
     (htmlPreview && !published) ||
@@ -133,7 +139,7 @@ export function Redesign({
           (item) => item.id === choice.buttonStyle,
         )?.label;
         setTurns((prev) => [
-          ...prev.slice(-1),
+          ...prev,
           {
             request: instruction.trim() || "Sorpréndeme",
             reply:
@@ -165,98 +171,148 @@ export function Redesign({
     }
   }
   return (
-    <section className="my-4 space-y-2 rounded-2xl border border-zinc-200 bg-white p-4 text-sm text-zinc-950">
-      <div className="space-y-3 pb-2" aria-live="polite">
-        <p className="w-fit rounded-2xl rounded-bl-sm bg-zinc-100 px-4 py-3">
-          ¿Qué estilo quieres para tu tarjeta? Puedo ajustar los colores y la
-          forma de los botones.
-        </p>
+    <section
+      className={
+        htmlPreview
+          ? "flex min-h-[265px] flex-1 flex-col px-3 pb-2 text-sm sm:px-5"
+          : "my-4 flex h-[380px] flex-col rounded-2xl border border-zinc-200 bg-white p-3 text-sm"
+      }
+    >
+      <div
+        ref={thread}
+        role="log"
+        aria-label="Conversación de diseño"
+        className="min-h-16 flex-1 space-y-3 overflow-y-auto overscroll-contain py-3"
+      >
+        <div className="flex items-start gap-2">
+          <Sparkles size={18} className="mt-0.5 shrink-0" />
+          <p>
+            ¿Cómo quieres tu tarjeta? Cuéntame qué colores y botones te gustan.
+          </p>
+        </div>
         {turns.map((turn, index) => (
           <div key={index} className="space-y-3">
-            <p className="ml-auto w-fit max-w-[90%] break-words rounded-2xl rounded-br-sm bg-zinc-950 px-4 py-3 text-white">
+            <p className="ml-auto w-fit max-w-[88%] whitespace-pre-wrap break-words rounded-2xl bg-zinc-100 px-4 py-2">
               {turn.request}
             </p>
-            <p className="w-fit rounded-2xl rounded-bl-sm bg-zinc-100 px-4 py-3">
-              {turn.reply}
-            </p>
+            <div className="flex items-start gap-2">
+              <Sparkles size={18} className="mt-0.5 shrink-0" />
+              <p>{turn.reply}</p>
+            </div>
           </div>
         ))}
+        {message && (
+          <p role="status" className="text-sm font-medium">
+            {message}
+          </p>
+        )}
       </div>
-      {!pending && (
-        <>
-          <div className="flex flex-wrap gap-2">
-            {[
-              "Negro con botones redondos",
-              "Blanco con botones rectos",
-              "Tonos verdes",
-            ].map((example) => (
-              <button
-                type="button"
-                key={example}
-                onClick={() => setInstruction(example)}
-                className="rounded-full border border-zinc-200 px-3 py-2 text-xs hover:bg-zinc-100"
-              >
-                {example}
-              </button>
-            ))}
-          </div>
+      {!pending && !turns.length && (
+        <div className="flex shrink-0 gap-2 overflow-x-auto pb-2 [scrollbar-width:none]">
+          {[
+            "Negro con botones redondos",
+            "Blanco con botones rectos",
+            "Tonos verdes",
+          ].map((example) => (
+            <button
+              type="button"
+              key={example}
+              className="shrink-0 rounded-full border border-zinc-200 px-3 py-1.5 text-xs hover:bg-zinc-50"
+              onClick={() => {
+                setInstruction(example);
+                composer.current?.focus();
+              }}
+            >
+              {example}
+            </button>
+          ))}
+        </div>
+      )}
+      {pending ? (
+        <p className="py-3">
+          Comprobante en revisión. Al confirmar tu pago activaremos dos
+          rediseños.
+        </p>
+      ) : (
+        <div className="flex shrink-0 items-end gap-2 rounded-[1.6rem] border border-zinc-300 bg-white p-1.5 pl-4 shadow-sm focus-within:border-zinc-900">
           <textarea
-            aria-label="Instrucciones de diseño"
-            rows={2}
+            ref={composer}
+            rows={1}
             maxLength={400}
-            className="block w-full resize-none rounded-xl border border-zinc-300 p-3 text-base focus:border-black sm:text-sm"
+            aria-label="Instrucciones de diseño"
+            className="max-h-28 min-w-0 flex-1 resize-none bg-transparent py-2 text-base leading-5 outline-none [field-sizing:content] sm:text-sm"
             placeholder={
-              turns.length
-                ? "¿Qué quieres ajustar?"
-                : "Describe tu estilo o déjalo en manos de la IA…"
+              turns.length ? "¿Qué quieres ajustar?" : "Describe tu diseño…"
             }
             value={instruction}
             onChange={(e) => setInstruction(e.target.value)}
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing &&
+                window.matchMedia("(pointer: fine)").matches
+              ) {
+                e.preventDefault();
+                if (instruction.trim() && !disabled && !busy) void run();
+              }
+            }}
           />
-          <p className="text-xs text-zinc-500">
-            Cada propuesta usa un rediseño.{" "}
-            {published
-              ? "El cambio se publica al instante."
-              : "Revisa la vista previa antes de publicar."}
-          </p>
-        </>
+          <button
+            type="button"
+            aria-label={
+              !wallet.credits ? "Ver opciones de pago" : "Enviar a la IA"
+            }
+            disabled={
+              busy || disabled || (!!wallet.credits && !instruction.trim())
+            }
+            onClick={() => run()}
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-zinc-950 text-white disabled:opacity-30"
+          >
+            <ArrowUp size={20} />
+          </button>
+        </div>
       )}
-      <button
-        type="button"
-        className={primary + " w-full"}
-        disabled={busy || disabled || pending}
-        onClick={() => run()}
+      <div
+        className="shrink-0 pt-1.5 text-center text-[11px] leading-4 text-zinc-500"
+        aria-live="polite"
       >
-        <Sparkles size={16} />
-        {pending
-          ? "Comprobante en revisión"
-          : busy
-            ? "Procesando…"
-            : !wallet.credits
-              ? "Ver opciones de pago"
-              : instruction.trim()
-                ? "Enviar a la IA"
-                : "Rediseñar con IA"}
-      </button>
-      <p className="text-xs text-zinc-600" aria-live="polite">
-        {pending
-          ? "Al confirmar tu pago activaremos dos rediseños."
-          : wallet.credits
-            ? (wallet.credits === 1
-                ? "Queda 1 rediseño"
-                : "Quedan " + wallet.credits + " rediseños") +
-              (wallet.state === "free" ? " gratis." : ".")
-            : (wallet.state === "rejected"
-                ? "Pago sin confirmar. Revisa el comprobante. "
-                : "") + "2 rediseños más por $3.000 COP."}
-      </p>
-      {!!wallet.credits && (
-        <p className="text-xs text-zinc-500">
-          La IA recibe tus indicaciones, la biografía y los títulos de tus
-          enlaces. No incluyas datos privados.
-        </p>
-      )}
-      {message && <p role="status">{message}</p>}
+        {!pending &&
+          (wallet.credits ? (
+            <>
+              <span>
+                {wallet.credits}{" "}
+                {wallet.credits === 1 ? "rediseño" : "rediseños"}
+                {wallet.state === "free" ? " gratis" : ""} · Cada propuesta usa
+                uno.{" "}
+                {published
+                  ? "Se publica al instante."
+                  : "Guarda para publicar."}
+              </span>
+              <button
+                type="button"
+                className="ml-2 underline"
+                disabled={busy || disabled || !!instruction.trim()}
+                onClick={() => run()}
+              >
+                Sorpréndeme
+              </button>
+              <p>
+                La IA recibe tus indicaciones, biografía y títulos de enlaces.
+              </p>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="py-1 text-xs font-medium underline"
+              disabled={busy || disabled}
+              onClick={() => run()}
+            >
+              {wallet.state === "rejected" ? "Pago sin confirmar. " : ""}2
+              rediseños por $3.000 COP · Ver opciones
+            </button>
+          ))}
+      </div>
       <dialog
         ref={loading}
         onCancel={(e) => e.preventDefault()}

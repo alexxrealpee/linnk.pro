@@ -3,10 +3,12 @@
 import { Redesign } from "@/components/Redesign";
 import { redesignHtml } from "@/lib/html-redesign";
 import { useState } from "react";
-import { Sparkles, Loader2, Save, Trash2 } from "lucide-react";
+import { Maximize2, ChevronDown, Loader2, Save, Trash2 } from "lucide-react";
 import type { DashboardProfile } from "@/types";
 
 interface HtmlTabProps {
+  preview: React.ReactNode;
+  onExpand: () => void;
   profile: DashboardProfile;
   onProfileChange: (profile: DashboardProfile) => void;
   onPreviewPatch: (patch: Partial<DashboardProfile>) => void;
@@ -63,12 +65,15 @@ export const HTML_STARTER_SNIPPETS: {
 ];
 
 export function HtmlTab({
+  preview,
+  onExpand,
   profile,
   onProfileChange,
   onPreviewPatch,
   onClearPreviewKeys,
   onNotify,
 }: HtmlTabProps) {
+  const [collapsed, setCollapsed] = useState(false);
   const [customHtml, setCustomHtml] = useState(profile.customHtml || "");
   const [previous, setPrevious] = useState<{
     html: string;
@@ -150,66 +155,107 @@ export function HtmlTab({
       }}
       className="space-y-5"
     >
-      <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-        <h3 className="flex items-center gap-2 font-semibold text-zinc-950">
-          <Sparkles size={17} /> Diseño por chat con IA
-        </h3>
-        {customHtml.length > 247000 ? (
-          <p>Reduce el HTML a 247.000 caracteres para rediseñar.</p>
-        ) : profile.profileLayout === "showcase" && !customHtml.trim() ? (
-          <p className="my-4 text-sm">
-            Elige el diseño minimalista en Apariencia para usar el chat con IA.
-          </p>
-        ) : (
-          <Redesign
-            profile={{ ...profile, ...style, customHtml }}
-            htmlPreview
-            published={false}
-            disabled={saving}
-            onDesign={(next) => {
-              setPrevious({ html: customHtml, style });
-              setStyle(next);
-              if (customHtml.trim()) {
-                const html = redesignHtml(
-                  customHtml,
-                  next.themeId,
-                  next.buttonStyle,
-                );
-                setCustomHtml(html);
-                onPreviewPatch({
-                  customHtml: html,
-                  customHtmlPosition: "full",
-                });
-              } else onPreviewPatch(next);
-            }}
-          />
-        )}
-        {previous && (
-          <button
-            type="button"
-            disabled={saving}
-            className="mb-4 text-sm underline"
-            onClick={() => {
-              setCustomHtml(previous.html);
-              setStyle(previous.style);
-              onPreviewPatch({
-                customHtml: previous.html,
-                themeId: profile.themeId,
-                buttonStyle: profile.buttonStyle,
-                ...previous.style,
-              });
-              setPrevious(undefined);
-            }}
-          >
-            Deshacer último rediseño
-          </button>
-        )}
+      <div className="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm">
+        <div className="flex min-h-[400px] flex-col h-[calc(100dvh-168px-env(safe-area-inset-bottom))] md:h-[calc(100dvh-188px)]">
+          <div className="flex shrink-0 items-center gap-2 px-3 py-2 sm:px-5">
+            <button
+              type="button"
+              className="mr-auto inline-flex items-center gap-1 text-xs font-semibold sm:text-sm"
+              aria-expanded={!collapsed}
+              onClick={() => setCollapsed(!collapsed)}
+            >
+              Vista previa{" "}
+              <ChevronDown
+                size={15}
+                className={collapsed ? "" : "rotate-180"}
+              />
+            </button>
+            <button
+              type="button"
+              aria-label="Ampliar vista previa"
+              onClick={onExpand}
+              className="rounded-full p-2 hover:bg-zinc-100"
+            >
+              <Maximize2 size={16} />
+            </button>
+            {previous && (
+              <button
+                type="button"
+                disabled={saving}
+                className="text-xs underline"
+                onClick={() => {
+                  setCustomHtml(previous.html);
+                  setStyle(previous.style);
+                  onPreviewPatch({
+                    customHtml: previous.html,
+                    themeId: profile.themeId,
+                    buttonStyle: profile.buttonStyle,
+                    ...previous.style,
+                  });
+                  setPrevious(undefined);
+                }}
+              >
+                Deshacer
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={saving || !dirty}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-3 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-60 sm:w-auto sm:py-2.5 cursor-pointer"
+            >
+              {saving ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <Save size={14} />
+              )}
+              Guardar
+            </button>
+          </div>
+          {!collapsed && (
+            <div className="flex h-[34dvh] min-h-20 max-h-[480px] shrink items-center justify-center border-y border-zinc-200 bg-zinc-100 py-2">
+              <div className="preview-scroll h-full w-full max-w-[370px] overflow-y-auto overscroll-contain rounded-2xl border border-zinc-200 bg-white shadow-sm [zoom:0.8] [&>div:has(iframe)]:min-h-0! [&>div:has(iframe)]:h-full! [&_iframe]:min-h-0! [&_iframe]:h-full!">
+                {preview}
+              </div>
+            </div>
+          )}
+          {customHtml.length > 247000 ? (
+            <p>Reduce el HTML a 247.000 caracteres para rediseñar.</p>
+          ) : profile.profileLayout === "showcase" && !customHtml.trim() ? (
+            <p className="my-4 text-sm">
+              Elige el diseño minimalista en Apariencia para usar el chat con
+              IA.
+            </p>
+          ) : (
+            <Redesign
+              profile={{ ...profile, ...style, customHtml }}
+              htmlPreview
+              published={false}
+              disabled={saving}
+              onDesign={(next) => {
+                setPrevious({ html: customHtml, style });
+                setStyle(next);
+                if (customHtml.trim()) {
+                  const html = redesignHtml(
+                    customHtml,
+                    next.themeId,
+                    next.buttonStyle,
+                  );
+                  setCustomHtml(html);
+                  onPreviewPatch({
+                    customHtml: html,
+                    customHtmlPosition: "full",
+                  });
+                } else onPreviewPatch(next);
+              }}
+            />
+          )}
+        </div>
         <details
           open={
             typeof window !== "undefined" &&
             new URLSearchParams(window.location.search).get("tab") === "html"
           }
-          className="border-t border-zinc-200 pt-4"
+          className="border-t border-zinc-200 p-4"
         >
           <summary className="cursor-pointer text-sm font-medium text-zinc-600">
             Opciones avanzadas · Editar HTML y CSS
@@ -263,27 +309,27 @@ export function HtmlTab({
               className="w-full rounded-xl border border-zinc-300 bg-zinc-950 p-4 font-mono text-xs leading-relaxed text-zinc-100 outline-none focus:border-zinc-950"
             />
           </div>
+          <div className="mt-3 flex justify-end">
+            {" "}
+            <button
+              type="submit"
+              disabled={saving || !dirty}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-3 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-60 sm:w-auto sm:py-2.5 cursor-pointer"
+            >
+              {saving ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <Save size={14} />
+              )}
+              Guardar
+            </button>
+          </div>
         </details>
         {error && (
           <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
             {error}
           </div>
         )}
-
-        <div className="mt-4 flex justify-end">
-          <button
-            type="submit"
-            disabled={saving || !dirty}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-3 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-60 sm:w-auto sm:py-2.5 cursor-pointer"
-          >
-            {saving ? (
-              <Loader2 size={14} className="animate-spin" />
-            ) : (
-              <Save size={14} />
-            )}
-            Guardar diseño
-          </button>
-        </div>
       </div>
     </form>
   );
