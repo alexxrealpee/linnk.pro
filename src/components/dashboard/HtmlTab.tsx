@@ -3,11 +3,10 @@
 import { Redesign } from "@/components/Redesign";
 import { redesignHtml } from "@/lib/html-redesign";
 import { useState } from "react";
-import { Maximize2, ChevronDown, Loader2, Save, Trash2 } from "lucide-react";
+import { Eye, Loader2, Save, Trash2 } from "lucide-react";
 import type { DashboardProfile } from "@/types";
 
 interface HtmlTabProps {
-  preview: React.ReactNode;
   onExpand: () => void;
   profile: DashboardProfile;
   onProfileChange: (profile: DashboardProfile) => void;
@@ -65,7 +64,6 @@ export const HTML_STARTER_SNIPPETS: {
 ];
 
 export function HtmlTab({
-  preview,
   onExpand,
   profile,
   onProfileChange,
@@ -73,7 +71,6 @@ export function HtmlTab({
   onClearPreviewKeys,
   onNotify,
 }: HtmlTabProps) {
-  const [collapsed, setCollapsed] = useState(false);
   const [customHtml, setCustomHtml] = useState(profile.customHtml || "");
   const [previous, setPrevious] = useState<{
     html: string;
@@ -157,26 +154,14 @@ export function HtmlTab({
     >
       <div className="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm">
         <div className="flex min-h-[400px] flex-col h-[calc(100dvh-168px-env(safe-area-inset-bottom))] md:h-[calc(100dvh-188px)]">
-          <div className="flex shrink-0 items-center gap-2 px-3 py-2 sm:px-5">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-b border-zinc-100 px-3 py-3 sm:px-5">
             <button
               type="button"
-              className="mr-auto inline-flex items-center gap-1 text-xs font-semibold sm:text-sm"
-              aria-expanded={!collapsed}
-              onClick={() => setCollapsed(!collapsed)}
-            >
-              Vista previa{" "}
-              <ChevronDown
-                size={15}
-                className={collapsed ? "" : "rotate-180"}
-              />
-            </button>
-            <button
-              type="button"
-              aria-label="Ampliar vista previa"
               onClick={onExpand}
-              className="rounded-full p-2 hover:bg-zinc-100"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-zinc-950 px-3 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 active:scale-[0.99] sm:mr-auto sm:w-auto sm:px-5 sm:text-sm"
             >
-              <Maximize2 size={16} />
+              <Eye size={17} aria-hidden="true" />
+              Vista previa de tu tarjeta Link Pro
             </button>
             {previous && (
               <button
@@ -198,26 +183,17 @@ export function HtmlTab({
                 Deshacer
               </button>
             )}
-            <button
-              type="submit"
-              disabled={saving || !dirty}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-3 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-60 sm:w-auto sm:py-2.5 cursor-pointer"
-            >
-              {saving ? (
-                <Loader2 size={14} className="animate-spin" />
-              ) : (
-                <Save size={14} />
-              )}
-              Guardar
-            </button>
+            {dirty && (
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-300 px-4 py-2 text-xs font-semibold hover:bg-zinc-50 disabled:opacity-60"
+              >
+                {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                Guardar
+              </button>
+            )}
           </div>
-          {!collapsed && (
-            <div className="flex h-[34dvh] min-h-20 max-h-[480px] shrink items-center justify-center border-y border-zinc-200 bg-zinc-100 py-2">
-              <div className="preview-scroll h-full w-full max-w-[370px] overflow-y-auto overscroll-contain rounded-2xl border border-zinc-200 bg-white shadow-sm [zoom:0.8] [&>div:has(iframe)]:min-h-0! [&>div:has(iframe)]:h-full! [&_iframe]:min-h-0! [&_iframe]:h-full!">
-                {preview}
-              </div>
-            </div>
-          )}
           {customHtml.length > 247000 ? (
             <p>Reduce el HTML a 247.000 caracteres para rediseñar.</p>
           ) : profile.profileLayout === "showcase" && !customHtml.trim() ? (

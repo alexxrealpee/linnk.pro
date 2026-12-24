@@ -321,7 +321,6 @@ export function DashboardClient({
 
           {activeTab === "html" && (
             <HtmlTab
-              preview={<ProfileView profile={previewProfile} mode="preview" />}
               onExpand={() => setMobilePreviewOpen(true)}
               profile={profile}
               onProfileChange={handleProfileUpdate}
