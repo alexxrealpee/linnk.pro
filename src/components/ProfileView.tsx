@@ -173,7 +173,7 @@ export function ProfileView({
 }: ProfileViewProps) {
   const [copied, setCopied] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
-  const [fallbackQrUrl, setFallbackQrUrl] = useState("");
+  const [generatedQr, setGeneratedQr] = useState<{ username: string; url: string }>();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [liked, setLiked] = useState(false);
@@ -189,23 +189,24 @@ export function ProfileView({
   const hasCustomHtml = Boolean((profile.customHtml || "").trim());
   const isHtmlMode = hasCustomHtml || (isPreview && forceHtmlCanvas);
 
-  const effectiveQrUrl = profile.qrImageUrl || fallbackQrUrl;
+  // Preserve QR sections already embedded in a custom card.
+  const embeddedQr = hasCustomHtml && /<(?:img|section|div|canvas|svg|button|a)\b[^>]*?\b(?:data-qr\b|(?:id|class|alt|title|aria-label|src|href)\s*=\s*["'][^"']*?(?:\bqr\b|qrcode|qr-code|qr_))/i.test(profile.customHtml);
+  const effectiveQrUrl = profile.qrImageUrl ||
+    (generatedQr?.username === profile.username ? generatedQr?.url : undefined);
 
-  // Generar QR de respaldo si el perfil usa diseño showcase y no tiene imagen QR propia
   useEffect(() => {
-    if (isHtmlMode || profile.qrImageUrl || !isShowcase) return;
-    const origin =
-      typeof window !== "undefined"
-        ? window.location.origin
-        : "https://linnk.pro";
-    QRCode.toDataURL(`${origin}/${profile.username}`, {
-      width: 360,
-      margin: 1,
+    const username = profile.username;
+    if (profile.qrImageUrl || embeddedQr || !username || (isHtmlMode && !hasCustomHtml)) return;
+    let active = true;
+    QRCode.toDataURL(`https://linnk.pro/${encodeURIComponent(username)}`, {
+      width: 384,
+      margin: 4,
       color: { dark: "#000000", light: "#ffffff" },
     })
-      .then(setFallbackQrUrl)
+      .then((url) => { if (active) setGeneratedQr({ username, url }); })
       .catch(() => {});
-  }, [isHtmlMode, profile.qrImageUrl, profile.username, isShowcase]);
+    return () => { active = false; };
+  }, [profile.qrImageUrl, profile.username, embeddedQr, isHtmlMode, hasCustomHtml]);
 
   // Restaurar estado local de interacción del visitante (like / follow / estrellas)
   useEffect(() => {
@@ -230,38 +231,6 @@ export function ProfileView({
   }, [isHtmlMode, profile.username, isPreview, isShowcase]);
 
   // La llamada flotante queda fuera del HTML del perfil y del editor.
-  if (isHtmlMode) {
-    if (!isPreview) {
-      return (
-        <>
-          <CustomHtmlBlock html={profile.customHtml} mode="public" />
-          <div aria-hidden="true" className="h-[calc(5rem+env(safe-area-inset-bottom))]" />
-          <FloatingCreateLink />
-        </>
-      );
-    }
-    return (
-      <div className="m-0 flex h-full min-h-[500px] w-full flex-col p-0 sm:h-[582px]">
-        {hasCustomHtml ? (
-          <CustomHtmlBlock html={profile.customHtml} mode="preview" />
-        ) : (
-          <div className="flex h-full min-h-[500px] w-full flex-1 flex-col items-center justify-center bg-zinc-50 px-6 text-center text-zinc-400">
-            <code className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 font-mono text-[11px] text-zinc-700">
-              &lt;div&gt; ... &lt;/div&gt;
-            </code>
-            <p className="mt-2.5 text-xs font-medium text-zinc-600">
-              Lienzo HTML a pantalla completa
-            </p>
-            <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
-              El código HTML que pegues ocupará todo el diseño del dispositivo de
-              borde a borde.
-            </p>
-          </div>
-        )}
-      </div>
-    );
-  }
-
   function saveInteraction(next: {
     liked?: boolean;
     followed?: boolean;
@@ -404,6 +373,64 @@ export function ProfileView({
       </div>
     </div>
   );
+
+  const profileQr = !embeddedQr && effectiveQrUrl && (
+    <div className="mt-7 flex w-full shrink-0 justify-center pb-2">
+      <button
+        type="button"
+        disabled={isPreview}
+        onClick={() => setQrModalOpen(true)}
+        aria-label={isPreview ? "Código QR del perfil" : "Ampliar código QR"}
+        className="rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-sm transition enabled:cursor-pointer enabled:hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-4"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={effectiveQrUrl}
+          alt={`Código QR de ${profile.displayName || profile.username}`}
+          className={isPreview ? "size-28 object-contain" : "size-36 object-contain"}
+        />
+      </button>
+    </div>
+  );
+
+  if (isHtmlMode) {
+    if (!isPreview) {
+      return (
+        <>
+          <CustomHtmlBlock html={profile.customHtml} mode="public" />
+          {profileQr}
+          {qrModal}
+          <div aria-hidden="true" className="h-[calc(5rem+env(safe-area-inset-bottom))]" />
+          <FloatingCreateLink />
+        </>
+      );
+    }
+    return (
+      <div className="m-0 flex h-full min-h-[500px] w-full flex-col p-0 sm:h-[582px]">
+        {hasCustomHtml ? (
+          <>
+            <div className="h-full shrink-0">
+              <CustomHtmlBlock html={profile.customHtml} mode="preview" />
+            </div>
+            {profileQr}
+          </>
+        ) : (
+          <div className="flex h-full min-h-[500px] w-full flex-1 flex-col items-center justify-center bg-zinc-50 px-6 text-center text-zinc-400">
+            <code className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 font-mono text-[11px] text-zinc-700">
+              &lt;div&gt; ... &lt;/div&gt;
+            </code>
+            <p className="mt-2.5 text-xs font-medium text-zinc-600">
+              Lienzo HTML a pantalla completa
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
+              El código HTML que pegues ocupará todo el diseño del dispositivo de
+              borde a borde.
+            </p>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   // =========================================================================
   // DISEÑO DE REFERENCIA ("showcase") — Perfiles migrados estilo cristal + QR rombo
@@ -967,35 +994,7 @@ export function ProfileView({
           )}
         </div>
 
-        {/* Imagen QR del perfil (si tiene QR personalizado o migrado) */}
-        {profile.qrImageUrl && (
-          <div className="mt-7 flex flex-col items-center">
-            <button
-              type="button"
-              onClick={() => {
-                if (!isPreview) setQrModalOpen(true);
-              }}
-              className={`group flex flex-col items-center rounded-2xl border border-white/25 bg-white/95 p-3 shadow-lg transition ${
-                isPreview
-                  ? "cursor-default"
-                  : "hover:scale-[1.02] cursor-pointer"
-              }`}
-              title={isPreview ? "Código QR" : "Ampliar código QR"}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={profile.qrImageUrl}
-                alt={`Código QR de ${profile.displayName}`}
-                className={`${
-                  isPreview ? "h-24 w-24" : "h-36 w-36"
-                } rounded-lg object-contain`}
-              />
-              <span className="mt-1.5 text-[11px] font-semibold text-slate-600">
-                Código QR
-              </span>
-            </button>
-          </div>
-        )}
+        {profileQr}
 
         {/* Footer */}
         {isPreview ? (
